@@ -647,7 +647,7 @@ function bot2(){
 }
 let fx=null,AC=null,muted=false,rev=false,botSpd=1;
 try{const v=localStorage.getItem('serylSpd');botSpd=v==null?1:+v;if(![1.4,1,0].includes(botSpd))botSpd=1}catch(_){}
-const BD=ms=>botSpd===0?Math.round(1000+7000*Math.random()**2):ms*botSpd;
+const BD=ms=>botSpd===0?Math.round(500+3500*Math.random()**2):ms*botSpd;
 try{rev=localStorage.getItem('serylRev')==='1'}catch(_){}
 let vol=.6,MG=null;try{const v=localStorage.getItem('serylVol');if(v!=null)vol=Math.min(1,Math.max(0,+v));else if(localStorage.getItem('serylMute')==='1')vol=0}catch(_){}muted=vol===0;
 function setVol(v){vol=Math.min(1,Math.max(0,v));muted=vol===0;if(MG)MG.gain.value=vol;try{localStorage.setItem('serylVol',String(vol))}catch(_){}}
