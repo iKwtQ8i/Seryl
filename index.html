@@ -338,6 +338,7 @@ body.tb-brown,.pv.tb-brown{--felt:#6b4a2b;--felt2:#4f341d;--rim:#2a1a0e}
 .tsel .btn{white-space:nowrap;font-size:14px;padding:0 4px}
 .pwr{display:flex;gap:8px}.pwr input{flex:1;min-height:48px;font:inherit;font-size:16px;border-radius:10px;border:2px solid #ffffff26;padding:0 12px;background:#00000030;color:var(--ink)}.pwr .btn{min-width:80px}
 .mytw{display:flex;justify-content:center;height:0;position:relative;z-index:6}.mytmr{position:absolute;top:-6px;transform:translateY(-50%);background:var(--gold);color:#2b1c04;font:800 15px/1 Cairo,sans-serif;padding:5px 14px;border-radius:16px;box-shadow:0 2px 8px #0008;white-space:nowrap}.mytmr[hidden]{display:none}
+#dsc{isolation:isolate}.dund{position:absolute;left:0;top:calc(var(--cw,52px)*-.52);z-index:-1;pointer-events:none}.dund .cd{margin:0!important;filter:brightness(.93)}
 </style>
 
 
@@ -774,7 +775,7 @@ function render(){setTimeout(tick,0);
   ar.insertAdjacentHTML('beforeend',S.hands.map((h,i)=>`<div class="seat ${S.turn===i&&S.phase!=='over'&&S.phase!=='pre'?'on':''}" data-p="${i}" data-a="${AREAS[i]}" style="grid-area:${AREAS[i]}">${i!==0&&S.turn===i&&(S.phase==='draw'||S.phase==='discard')&&endT()?'<i class="tmr" aria-label="الوقت الباقي">'+Math.max(0,Math.ceil((endT()-Date.now())/1000))+'</i>':''}<div class="pn"><b>${esc(dn(i))}</b><span>${S.totals[i]}</span></div><div class="pm">${on&&S.kind&&S.kind[i]==='bot'?'كمبيوتر · ':''}${S.seen[i]?'<span class="sw">شاف الجيكر</span>':'ما شاف الجيكر'}${on&&S.phase==='pre'&&S.ready&&!S.ready[i]?' · يرتّب':''}</div>${i&&S.laid[i].length?`<div class="lr tiny" title="سيريل">${S.laid[i].map(c=>cardH(c)).join('')}</div>`:''}</div>`).join(''));
   const top=S.disc[S.disc.length-1];
   $('stk').innerHTML=`<div class="cd back"></div><small>${S.stock.length}</small>`;
-  $('dsc').innerHTML=top?cardH(top):'<div class="ghost"></div>';
+  const und=S.disc.length>1?S.disc[S.disc.length-2]:null;$('dsc').innerHTML=top?cardH(top)+(und?'<div class="dund" aria-hidden="true">'+cardH(und)+'</div>':''):'<div class="ghost"></div>';
   $('dl').innerHTML=!top?'الأرض':S.lastBy>=0?'رماها: <b>'+esc(dn(S.lastBy))+'</b>':S.lastBy===-1?'أول ورقة':'الأرض';
   $('wld').innerHTML=S.wc?(S.seen[0]?cardH(S.wc):'<div class="cd back q"><i>؟</i></div>'):'<div class="ghost"></div>';
   $('msc').textContent=S.totals[0];$('lot').textContent=S.lot||'';
@@ -846,7 +847,7 @@ function publish(){if(mode!=='host'||pubT)return;pubT=setTimeout(()=>{pubT=0;
 function hostInfo(i){
   const ids=a=>a.map(c=>c.id);
   const g={tl:S.tl||0,tr:S.tEnd?Math.max(0,S.tEnd-Date.now()):null,v:pubV,n:S.n,names:S.names,kind:S.kind,peers:S.peers,totals:S.totals,round:S.round,turn:S.turn,phase:S.phase,tc:S.tc,seen:S.seen,pend:S.pend,ready:S.ready,
-    laid:S.laid.map(ids),hc:S.hands.map(h=>h.length),top:S.disc.length?S.disc[S.disc.length-1].id:null,lastBy:S.lastBy,sc:S.stock.length,wc:S.wc&&S.seen[i]?S.wc.id:null,
+    laid:S.laid.map(ids),hc:S.hands.map(h=>h.length),top:S.disc.length?S.disc[S.disc.length-1].id:null,und:S.disc.length>1?S.disc[S.disc.length-2].id:null,lastBy:S.lastBy,sc:S.stock.length,wc:S.wc&&S.seen[i]?S.wc.id:null,
     log:(S.log||[]).slice(-3),lot:S.lot||'',final:!!S.final,fx:S.lastFx||null,pm:S.pm&&S.pm.to===i?S.pm:{q:S.pm?.q||0},drawn:S.turn===i?S.drawn:null,pick:S.pick,po:S.pick===i?wOpts().length:0,hist:S.hist||[],
     h:S.kind.map((k,j)=>j===i?ids(S.hands[j]):null),name:myName()};
   if(S.phase==='over'&&S.res)g.res={w:S.res.w,sc:S.res.sc,hands:S.hands.map(ids),arr:S.arr.map(a=>a?{v:a.v,m:a.melds.map(ids),x:ids(a.extra)}:null)};
@@ -959,7 +960,7 @@ function applyView(g){
   if(fresh)cWShow=null;else if(wasPick&&g.pick==null&&wc)cWShow=wc;
   S={mode:'view',n,names:rot(g.names).map(clean),kind:rot(g.kind),totals:rot(g.totals),round:g.round,turn:V(g.turn),phase:g.phase,tc:g.tc,seen:rot(g.seen),pend:rot(g.pend),ready:rot(g.ready),
     laid:rot(g.laid).map(a=>a.map(CARD)),hands:Array.from({length:n},(_,j)=>j===0?ord.map(CARD):Array(g.hc[R(j)]).fill(null)),stock:{length:g.sc},
-    disc:g.top!=null?[CARD(g.top)]:[],lastBy:g.lastBy>=0?V(g.lastBy):g.lastBy,wc,wr:wc?wc.r:null,log:Array.isArray(g.log)?g.log.map(String):[],final:!!g.final,lot:typeof g.lot==='string'?g.lot:'',sel:prevSel,drawn:g.drawn,
+    disc:g.top!=null?(g.und!=null?[CARD(g.und)]:[]).concat([CARD(g.top)]):[],lastBy:g.lastBy>=0?V(g.lastBy):g.lastBy,wc,wr:wc?wc.r:null,log:Array.isArray(g.log)?g.log.map(String):[],final:!!g.final,lot:typeof g.lot==='string'?g.lot:'',sel:prevSel,drawn:g.drawn,
     pick:g.pick!=null?V(g.pick):null,po:g.po|0,wShow:cWShow,hist:Array.isArray(g.hist)?g.hist.map(rot):[]};
   if(fresh){sortHand('s');snd('shuf');localMsg=''}
   if(g.res){S.res={w:V(g.res.w),sc:rot(g.res.sc)};S.hands=rot(g.res.hands).map(a=>a.map(CARD));S.arr=rot(g.res.arr).map(a=>a?{v:a.v,melds:a.m.map(x=>x.map(CARD)),extra:a.x.map(CARD)}:null);if(!wasOver){snd('throw');handFx(S.res.w)}}
