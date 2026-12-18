@@ -2,10 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="سيريل">
 <meta name="theme-color" content="#12603f">
 <title>سيريل</title>
@@ -339,6 +342,8 @@ body.tb-brown,.pv.tb-brown{--felt:#6b4a2b;--felt2:#4f341d;--rim:#2a1a0e}
 .pwr{display:flex;gap:8px}.pwr input{flex:1;min-height:48px;font:inherit;font-size:16px;border-radius:10px;border:2px solid #ffffff26;padding:0 12px;background:#00000030;color:var(--ink)}.pwr .btn{min-width:80px}
 .mytw{display:flex;justify-content:center;height:0;position:relative;z-index:6}.mytmr{position:absolute;top:-6px;transform:translateY(-50%);background:var(--gold);color:#2b1c04;font:800 15px/1 Cairo,sans-serif;padding:5px 14px;border-radius:16px;box-shadow:0 2px 8px #0008;white-space:nowrap}.mytmr[hidden]{display:none}
 #dsc{isolation:isolate}.dund{position:absolute;left:0;top:calc(var(--cw,52px)*-.52);z-index:-1;pointer-events:none}.dund .cd{margin:0!important;filter:brightness(.93)}
+.ver{margin:18px 0 4px;text-align:center;color:var(--mut);font-size:13px;opacity:.8;letter-spacing:.5px}
+html.standalone #fsB{display:none}html.standalone body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
 </style>
 
 
@@ -998,7 +1003,7 @@ function renderMenu(){
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة');break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+'<p class="ver" dir="ltr">V 0.61</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mJoin','الانضمام إلى طاولة')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
@@ -1106,7 +1111,8 @@ function applySet(k,v){
 const FS_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',FS_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function fsSync(){const b=$('fsB');if(!b)return;const on=!!fsEl();b.innerHTML=on?FS_OFF:FS_ON;b.setAttribute('aria-label',on?'اطلع من الشاشة الكاملة':'شاشة كاملة');b.title=b.getAttribute('aria-label')}
-function fsFail(){const ios=/iPhone|iPod/.test(navigator.userAgent);menuMsg=ios?'الآيفون ما يسمح بالشاشة الكاملة من المتصفح. اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتح اللعبة من الأيقونة، وبتفتح بشاشة كاملة.':'المتصفح ما سمح بالشاشة الكاملة هني.';if(screen!=='game')showMenu(screen)}
+if(navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches)document.documentElement.classList.add('standalone');
+function fsFail(){const ios=/iPhone|iPod/.test(navigator.userAgent);menuMsg=ios?'الآيفون ما يسمح بالشاشة الكاملة من Safari. عشان تفتح اللعبة بشاشة كاملة: اضغط زر المشاركة، بعدين «إضافة إلى الشاشة الرئيسية»، وخل «فتح كتطبيق ويب» شغال، وافتح اللعبة من الأيقونة.':'المتصفح ما سمح بالشاشة الكاملة هني.';if(screen!=='game')showMenu(screen)}
 function toggleFs(){
   try{
     if(fsEl()){const ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex)Promise.resolve(ex.call(document)).catch(()=>{});return}
