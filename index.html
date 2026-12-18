@@ -233,7 +233,7 @@ select option{color:#111}
 <section class="me">
   <div class="mh"><div><b>أوراقك</b><small id="rndl"></small><small class="lot" id="lot"></small></div><div class="mhl"><span>نقاطك: <span id="msc">0</span></span><div class="mbtn"><button class="btn pri" id="bStart">يلا نبدأ</button><button class="btn pri" id="bLay">أعلن سيريل</button></div></div></div>
   <div class="pm" id="myl"></div>
-  <div id="hand"></div>
+  <div class="mytw"><span id="myTmr" class="mytmr" hidden></span></div><div id="hand"></div>
   <div id="gs" class="gsum" aria-live="polite"></div>
   <div class="lg"><span><i class="gp"></i>متسلسل أصلي</span><span><i class="gr"></i>متسلسل بجوكر</span><span><i class="gs2"></i>متشابه</span></div>
   <div class="acts ra">
@@ -334,9 +334,10 @@ body.tb-brown,.pv.tb-brown{--felt:#6b4a2b;--felt2:#4f341d;--rim:#2a1a0e}
 .gm{font-weight:800;font-size:14px;border-radius:20px;padding:2px 12px;background:#0000003a}.gm.ok{color:#9fe0b4}.gm.no{color:#ff9a9a}
 .ghand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;direction:ltr}.ghand .cex{--cw:34px;padding:4px 0}
 .cbox>.gm{display:table;margin:6px auto 0}
-.tmr{position:absolute;top:-15px;left:50%;transform:translateX(-50%);z-index:4;min-width:30px;height:30px;padding:0 4px;border-radius:15px;background:var(--gold);color:#2b1c04;font:800 15px/30px Cairo,sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 6px #0008;direction:ltr}.tmr.lo{background:#e5484d;color:#fff}
+.tmr{position:absolute;top:calc(100% + 3px);bottom:auto;left:50%;transform:translateX(-50%);z-index:4;min-width:30px;height:30px;padding:0 4px;border-radius:15px;background:var(--gold);color:#2b1c04;font:800 15px/30px Cairo,sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 6px #0008;direction:ltr}
 .tsel .btn{white-space:nowrap;font-size:14px;padding:0 4px}
 .pwr{display:flex;gap:8px}.pwr input{flex:1;min-height:48px;font:inherit;font-size:16px;border-radius:10px;border:2px solid #ffffff26;padding:0 12px;background:#00000030;color:var(--ink)}.pwr .btn{min-width:80px}
+.mytw{display:flex;justify-content:center;height:0;position:relative;z-index:6}.mytmr{position:absolute;top:-6px;transform:translateY(-50%);background:var(--gold);color:#2b1c04;font:800 15px/1 Cairo,sans-serif;padding:5px 14px;border-radius:16px;box-shadow:0 2px 8px #0008;white-space:nowrap}.mytmr[hidden]{display:none}
 </style>
 
 
@@ -549,7 +550,10 @@ function autoT(){
   if(S.phase==='draw')bot();else bot2();
 }
 const endT=()=>mode==='client'?cEnd:(S&&S.tEnd)||0;
-setInterval(()=>{const el=document.querySelector('.seat.on .tmr');if(!el)return;const e=endT();if(!e){el.remove();return}const sec=Math.max(0,Math.ceil((e-Date.now())/1000));if(el.textContent!==String(sec))el.textContent=sec;el.classList.toggle('lo',sec<=5)},250);
+function tick(){const e=endT(),sec=e?Math.max(0,Math.ceil((e-Date.now())/1000)):0;
+  const el=document.querySelector('.seat.on .tmr');if(el){if(!e)el.remove();else if(el.textContent!==String(sec))el.textContent=sec}
+  const m=$('myTmr');if(m){const on=!!(S&&e&&S.turn===0&&(S.phase==='draw'||S.phase==='discard'));m.hidden=!on;if(on){const t='وقتك: '+sec;if(m.textContent!==t)m.textContent=t}}}
+setInterval(tick,250);
 let iceOpen=false,iceErr=false;const ICEH='6b7afe16c48837e1306cb3a334947c9adeada843be8e4bb5d591f8b7792e231e';
 async function tryIce(){const el=$('icePw');const v=el?el.value:'';let ok=false;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('seryl-ice:'+v));ok=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===ICEH}catch(_){}if(el){el.value='';el.blur()}iceOpen=ok;iceErr=!ok;renderMenu()}
 const TSEL=()=>`<p class="ml">وقت الدور</p><div class="tsel">${SEG('tl',tlim,[[0,'بدون'],[10,'10 ثواني'],[30,'30 ثانية'],[60,'60 ثانية']])}</div><p class="pm">إذا خلص الوقت وما لعب، الكمبيوتر يلعب بداله.</p>`;
@@ -761,13 +765,13 @@ function prompt(){
   if(S.phase==='draw')return 'دورك: اسحب'+(S.seen[0]?' أو خذ ورقة الأرض.':'.');
   return 'اسحب ورقة للنص عشان ترميها (أو اخترها واضغط «ارمِ»)'+(canHand()?'، أو اضغط «هند!» إذا اكتملت.':'. أول فرّة ما يصير أحد يهند.');
 }
-function render(){
+function render(){setTimeout(tick,0);
   if(!S)return;
   const isW0=wildFn(S.seen[0],S.wr),on=mode!=='solo';
   if(!exitArm)$('bExit').textContent='خروج';$('rndl').textContent='الجولة '+S.round+' من 7'+(S.round===7?' · مدبولة':'');
   const ar=$('arena');ar.className='arena p'+S.n;ar.querySelectorAll('.seat').forEach(x=>x.remove());
   const AREAS=S.n===5?['m','r','tr','tl','l']:['m','r','t','l'];
-  ar.insertAdjacentHTML('beforeend',S.hands.map((h,i)=>`<div class="seat ${S.turn===i&&S.phase!=='over'&&S.phase!=='pre'?'on':''}" data-p="${i}" data-a="${AREAS[i]}" style="grid-area:${AREAS[i]}">${S.turn===i&&(S.phase==='draw'||S.phase==='discard')&&endT()?'<i class="tmr" aria-label="الوقت الباقي">'+Math.max(0,Math.ceil((endT()-Date.now())/1000))+'</i>':''}<div class="pn"><b>${esc(dn(i))}</b><span>${S.totals[i]}</span></div><div class="pm">${on&&S.kind&&S.kind[i]==='bot'?'كمبيوتر · ':''}${S.seen[i]?'<span class="sw">شاف الجيكر</span>':'ما شاف الجيكر'}${on&&S.phase==='pre'&&S.ready&&!S.ready[i]?' · يرتّب':''}</div>${i&&S.laid[i].length?`<div class="lr tiny" title="سيريل">${S.laid[i].map(c=>cardH(c)).join('')}</div>`:''}</div>`).join(''));
+  ar.insertAdjacentHTML('beforeend',S.hands.map((h,i)=>`<div class="seat ${S.turn===i&&S.phase!=='over'&&S.phase!=='pre'?'on':''}" data-p="${i}" data-a="${AREAS[i]}" style="grid-area:${AREAS[i]}">${i!==0&&S.turn===i&&(S.phase==='draw'||S.phase==='discard')&&endT()?'<i class="tmr" aria-label="الوقت الباقي">'+Math.max(0,Math.ceil((endT()-Date.now())/1000))+'</i>':''}<div class="pn"><b>${esc(dn(i))}</b><span>${S.totals[i]}</span></div><div class="pm">${on&&S.kind&&S.kind[i]==='bot'?'كمبيوتر · ':''}${S.seen[i]?'<span class="sw">شاف الجيكر</span>':'ما شاف الجيكر'}${on&&S.phase==='pre'&&S.ready&&!S.ready[i]?' · يرتّب':''}</div>${i&&S.laid[i].length?`<div class="lr tiny" title="سيريل">${S.laid[i].map(c=>cardH(c)).join('')}</div>`:''}</div>`).join(''));
   const top=S.disc[S.disc.length-1];
   $('stk').innerHTML=`<div class="cd back"></div><small>${S.stock.length}</small>`;
   $('dsc').innerHTML=top?cardH(top):'<div class="ghost"></div>';
@@ -885,12 +889,12 @@ function onHostData(c,d){
   if(d.t==='name'&&lobby){const k=lobby.seats.findIndex(x=>x.peer===pid);if(k>0){lobby.seats[k].name=clean(d.name);publish();renderMenu()}return}
   if(d.t==='act'&&S&&S.kind&&d.a&&typeof d.a==='object'){const i=S.peers.indexOf(pid);if(i>0&&Number.isInteger(d.a.q)&&d.a.q>(lastAct[pid]||0)){lastAct[pid]=d.a.q;applyAct(i,d.a)}}
 }
-let hostRetry=0,hostOk=false,joinFound=false;
+let hostRetry=0,hostOk=false,joinFound=false,hostSlow=false,slowT=0;
 function hostPeerUp(fresh){
   if(mode!=='host')return;
   try{peer&&peer.destroy()}catch(_){}
-  const p=new Peer(PFX+tCode,peerOpts());peer=p;hostOk=false;
-  p.on('open',id=>{if(peer!==p)return;myPeer=id;hostOk=true;hostRetry=0;renderMenu()});
+  const p=new Peer(PFX+tCode,peerOpts());peer=p;hostOk=false;clearTimeout(slowT);slowT=setTimeout(()=>{if(peer===p&&!hostOk&&mode==='host'){hostSlow=true;renderMenu()}},10000);
+  p.on('open',id=>{if(peer!==p)return;myPeer=id;hostOk=true;hostRetry=0;hostSlow=false;clearTimeout(slowT);renderMenu()});
   p.on('connection',c=>{c.on('open',()=>{conns[c.peer]=c});c.on('data',d=>onHostData(c,d));c.on('close',()=>hostConnLost(c.peer));c.on('error',()=>hostConnLost(c.peer))});
   p.on('disconnected',()=>{if(peer!==p)return;hostOk=false;renderMenu();setTimeout(()=>{if(peer===p&&!p.destroyed&&p.disconnected)try{p.reconnect()}catch(_){}},500)});
   p.on('close',()=>{if(peer===p&&mode==='host'){hostOk=false;setTimeout(()=>{if(peer===p&&mode==='host')hostPeerUp(false)},1500)}});
@@ -1000,7 +1004,7 @@ function renderMenu(){
       h=`<h2>إنشاء طاولة</h2>`+msg+NICK()+NSEL()+TSEL()+MB('mMake','إنشاء طاولة','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'lobby':{
       const ready=!!tCode&&hostOk;
-      h=`<h2>طاولتك</h2>${ready?`<p class="ml" style="text-align:center">كود الطاولة</p><div class="code" dir="ltr">${esc(tCode)}</div><div class="acts"><button class="btn" id="cpC">انسخ الكود</button><button class="btn" id="cpL">انسخ رابط الدعوة</button></div><p class="ok1">✓ الطاولة جاهزة، ربعك يقدرون يدخلون</p><p class="pm" style="text-align:center">أرسل الكود لربعك، وارجع لهالصفحة وخلها مفتوحة قدامك لين يدخلون. إذا طلعت لتطبيق ثاني أو سكرت الشاشة، الطاولة تختفي لين ترجع.</p>`:`<p class="mmsg">${tCode?'يجهّز الطاولة…':''}${hostRetry?' (يعيد الاتصال)':''}</p>${tCode?`<div class="code dim" dir="ltr">${esc(tCode)}</div>`:''}`}
+      h=`<h2>طاولتك</h2>${ready?`<p class="ml" style="text-align:center">كود الطاولة</p><div class="code" dir="ltr">${esc(tCode)}</div><div class="acts"><button class="btn" id="cpC">انسخ الكود</button><button class="btn" id="cpL">انسخ رابط الدعوة</button></div><p class="ok1">✓ الطاولة جاهزة، ربعك يقدرون يدخلون</p><p class="pm" style="text-align:center">أرسل الكود لربعك، وارجع لهالصفحة وخلها مفتوحة قدامك لين يدخلون. إذا طلعت لتطبيق ثاني أو سكرت الشاشة، الطاولة تختفي لين ترجع.</p>`:`<p class="mmsg">${tCode?(hostSlow?'الاتصال بخادم الربط طوّل. تأكد من الإنترنت، أو اضغط «جرب مرة ثانية».':'يجهّز الطاولة…'):''}${hostRetry&&!hostSlow?' (يعيد الاتصال)':''}</p>${hostSlow?MB('hostAgain','جرب مرة ثانية','pri'):''}${tCode?`<div class="code dim" dir="ltr">${esc(tCode)}</div>`:''}`}
         <ol class="sl">${lobby.seats.map((x,i)=>`<li>${i===0?esc(myName())+' (أنت)':x.k==='peer'?'<b>'+esc(x.name)+'</b>':'كمبيوتر: '+esc(x.name)}</li>`).join('')}</ol>`+(ready?MB('goT','ابدأ اللعب','pri'):'')+MB('xT','إلغاء الطاولة','ghost');break}
     case 'join':
       h=`<h2>الانضمام إلى طاولة</h2>`+(joinErr?`<p class="mmsg">${esc(joinErr)}</p>`:'')+NICK()+`<p class="ml">كود الطاولة</p><input id="codeIn" class="codein" dir="ltr" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" value="${esc(codeIn)}">`+MB('mGo','انضم','pri')+MB('mPlayB','رجوع','ghost');break;
@@ -1153,6 +1157,7 @@ document.addEventListener('click',e=>{
     case 'mPlayB':showMenu('play');return;
     case 'mJoin':joinErr='';showMenu('join');return;
     case 'mGo':joinTable(codeIn);return;
+    case 'hostAgain':hostSlow=false;hostRetry=0;renderMenu();hostPeerUp(true);return;
     case 'iceOpen':tryIce();return;
     case 'iceLock':iceOpen=false;iceErr=false;renderMenu();return;
     case 'iceDel':if(!iceOpen)return;iceX=null;try{localStorage.removeItem('serylIce')}catch(_){}renderMenu();return;
