@@ -9,12 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="سيريل">
 <meta name="theme-color" content="#12603f">
 <title>سيريل</title>
-<meta name="claude:search" content="لعبة ورق سيريل تلعبها أونلاين مع ربعك أو ضد الكمبيوتر، نسخة من الهند بقواعد خاصة: ١٣ ورقة، سيريل، وجوكر قيمة يطلع من السحبة. تلعب ضد لاعبين من الكمبيوتر على طاولة خضراء، ترتب أوراقك وتنزل المتسلسل وتسحب وترمي إلى أن تهند. تشبه الرمي والرمي الهندي.">
+<meta name="claude:search" content="لعبة ورق سيريل تلعبها أونلاين مع ربعك أو ضد الكمبيوتر، نسخة من الهند بقواعد خاصة: 13 ورقة، سيريل، وجوكر قيمة يطلع من السحبة. تلعب ضد لاعبين من الكمبيوتر على طاولة خضراء، ترتب أوراقك وتنزل المتسلسل وتسحب وترمي إلى أن تهند. تشبه الرمي والرمي الهندي.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--felt:light-dark(#12603f,#0b3a27);--felt2:light-dark(#0d4a31,#072619);--rim:light-dark(#7a2a22,#4d1914);--gold:#f0c75e;--paper:#fffdf6;--ink:#f7f2e4;--mut:light-dark(#cfe5d7,#a8c4b3)}
+:root{--cP:#2fa8ff;--cR:#b86cff;--cS:#ff8a3d;color-scheme:light dark;--felt:light-dark(#12603f,#0b3a27);--felt2:light-dark(#0d4a31,#072619);--rim:light-dark(#7a2a22,#4d1914);--gold:#f0c75e;--paper:#fffdf6;--ink:#f7f2e4;--mut:light-dark(#cfe5d7,#a8c4b3)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--felt) radial-gradient(ellipse at 50% 25%,#ffffff14,transparent 65%);color:var(--ink);font:16px/1.55 Cairo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -57,6 +57,22 @@ body:not(.land) .acts{margin-top:6px;gap:6px}body:not(.land) .acts .btn{min-heig
 body:not(.land) .rsel .btn{min-width:38px;padding:0 8px}
 .acts.rb{align-items:center}.exb{background:transparent!important;border:2px solid #ffffff33!important;color:var(--mut)!important}
 @media(max-width:400px){body:not(.land) .mv{display:none}}
+
+.vol{width:100%;accent-color:var(--gold);height:28px;margin:2px 0 6px}
+
+.cbox{background:#00000026;border:2px solid #ffffff1c;border-radius:14px;padding:10px 12px;margin:10px 0;text-align:start}
+.cbox h3{margin:0 0 8px;font-size:16px;color:var(--ink)}
+.cex{display:flex;direction:ltr;justify-content:center;gap:8px;--cw:46px;padding:6px 0 10px}.cex .cd{margin:0!important;position:relative}
+.sws{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sw{width:38px;height:38px;border-radius:50%;border:3px solid #ffffff40;padding:0;cursor:pointer}.sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+.swc{width:38px;height:38px;border-radius:50%;border:3px dashed #ffffff80;padding:0;background:none;cursor:pointer;overflow:hidden}
+.swc::-webkit-color-swatch-wrapper{padding:0}.swc::-webkit-color-swatch{border:none;border-radius:50%}
+
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:12px;border:2px solid #ffffff22;background:#00000026;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.opt.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.opt .pv{display:flex;gap:3px;--cw:38px;direction:ltr;min-height:44px;align-items:center}.opt .pv .cd{margin:0!important;cursor:pointer}
+.tbp{width:64px;height:40px;border-radius:50%/50%;border:5px solid var(--rim);background:var(--felt2) radial-gradient(ellipse at 50% 45%,#ffffff22,transparent 70%)}
 </style>
 </head>
 <body class="inmenu">
@@ -83,7 +99,7 @@ select option{color:#111}
 .fan .cd:nth-child(1){transform:rotate(-24deg)}.fan .cd:nth-child(2){transform:rotate(-12deg) translateY(-6px)}.fan .cd:nth-child(3){transform:translateY(-10px)}.fan .cd:nth-child(4){transform:rotate(12deg) translateY(-6px)}.fan .cd:nth-child(5){transform:rotate(24deg)}
 .mb{display:block;width:100%;min-height:58px;font-size:19px;margin:10px 0;border-radius:14px;background:#00000040;border:2px solid #ffffff26}
 .mb.pri{background:var(--gold);color:#2b1c04;border-color:var(--gold)}
-.mb.ghost{background:transparent;border-color:#ffffff33;color:var(--mut);font-size:16px;min-height:50px;margin-top:18px}
+.mb.ghost{background:#00000040;border:2px solid #ffffffb3;border-radius:14px;color:var(--ink);font-size:17px;font-weight:800;min-height:52px;margin-top:18px;width:100%;height:auto}.mb.ghost.top{margin:0 0 14px}.mb.ghost:hover{background:#00000060;border-color:#fff}
 #mBody h2{color:var(--gold);font-size:28px;margin:4px 0 8px;text-align:center}
 .ml{margin:16px 0 6px;font-weight:600}
 .seg{display:flex;gap:6px}.seg .btn{flex:1;border:2px solid #ffffff26;background:#00000030}.seg .btn.on{background:var(--gold);color:#2b1c04;border-color:var(--gold)}
@@ -104,18 +120,18 @@ select option{color:#111}
 <div id="menu"><div class="mn"><button class="fsb" id="fsB" aria-label="شاشة كاملة" title="شاشة كاملة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="mt">سيريل</h1><p class="mst">لعبة الورق مع الربع</p><div class="fan" id="mFan"></div><div id="mBody"></div><div id="mRules" hidden><section class="rules">
   <h2>القوانين</h2>
   <ul>
-    <li>٤ أو ٥ لاعبين، ورقتين (١٠٤ ورقة) وفيها جوكرين، وكل لاعب ياخذ ١٣ ورقة. ما في نزول.</li>
-    <li>قبل لا يسحب أحد، اللي عنده ٣ أوراق متسلسلة أو أكثر من نفس الشكل يعلنها ويقول «سيريل»، وبعدها ترجع الأوراق ليده. الإعلان معناه إنه بيشوف الجوكر.</li>
-    <li>أول واحد يقول سيريل يختار ورقة مقلوبة من الكومة، وتنكشف للي قالوا سيريل وقيمتها تصير جوكر القيم (مثلاً كل الأربعات)، وتنحط بآخر السحبة. وإذا قالها أكثر من واحد قبل البداية، يختار أولهم بالدور.</li>
+    <li>4 أو 5 لاعبين، ورقتين (104 ورقة) وفيها جوكرين، وكل لاعب ياخذ 13 ورقة. ما في نزول.</li>
+    <li>قبل لا يسحب أحد، اللي عنده 3 أوراق متسلسلة أو أكثر من نفس الشكل يعلنها ويقول «سيريل»، وبعدها ترجع الأوراق ليده. الإعلان معناه إنه بيشوف الجوكر.</li>
+    <li>أول واحد يقول سيريل يختار ورقة مقلوبة من السحبة، وتنكشف للي قالوا سيريل وقيمتها تصير جوكر القيم (مثلاً كل الأربعات)، وتنحط بآخر السحبة. وإذا قالها أكثر من واحد قبل البداية، يختار أولهم بالدور.</li>
     <li>بس اللي شاف الجوكر (أعلن سيريل) يقدر يستخدم جوكر القيم، ويقدر ياخذ الورقة اللي رماها اللي قبله.</li>
     <li>اللي ما شاف الجوكر ما ياخذ من الأرض إلا إذا الورقة تكمل له سيريل، وساعتها يعلنه ويشوف الجوكر بعد ما يرمي.</li>
     <li>تحت ورقة الأرض مكتوب منو رماها. ركّز وصيد منو أخذ شنو ومنو رمى شنو!</li>
-    <li>إذا أعلنت السيريل بنص القيم: تسحب، تعلنه، ترمي ورقة، وبعدها تشوف الجوكر. وإذا الورقة اللي سحبتها من الكومة كملت لك سيريل، اللعبة تعلنه عنك على طول.</li>
+    <li>إذا أعلنت السيريل بنص القيم: تسحب، تعلنه، ترمي ورقة، وبعدها تشوف الجوكر. وإذا الورقة اللي سحبتها كملت لك سيريل، اللعبة تعلنه عنك على طول.</li>
     <li>عشان تهند: متسلسل أصلي بدون جوكر، ومتسلسل ثاني بجوكر أو بدونه، والباقي متسلسل أو متشابه.</li>
-    <li>اللي يهند: ناقص ٢٠. اللي ما شاف الجوكر: ٨٠.</li>
-    <li>اللي شاف الجوكر وعنده متسلسلين (نفس شرط الهند): تنحسب عليه الأوراق الزايدة بس. الصور (شايب، بنت، ولد) بـ١٠، الآص بـ١١، والأرقام بقيمتها.</li>
-    <li>المتشابه حده ٤ أوراق، وكل وحدة لازم تكون من زاد مختلف.</li>
-    <li>اللعبة ٧ جولات، والجولة الأخيرة مدبولة: اللي يهند ناقص ٤٠، والباقي كل اللي عليهم يندبل.</li>
+    <li>اللي يهند: ناقص 20. اللي ما شاف الجوكر: 80.</li>
+    <li>اللي شاف الجوكر وعنده متسلسلين (نفس شرط الهند): تنحسب عليه الأوراق الزايدة بس. الصور (شايب، بنت، ولد) بـ10، الآص بـ11، والأرقام بقيمتها.</li>
+    <li>المتشابه حده 4 أوراق، وكل وحدة لازم تكون من زاد مختلف.</li>
+    <li>اللعبة 7 جولات، والجولة الأخيرة مدبولة: اللي يهند ناقص 40، والباقي كل اللي عليهم يندبل.</li>
     <li>أول فرّة (أول دور لكل لاعب) ما يصير أحد يهند.</li>
     <li>الجولة الأولى تبدأ بالقرعة.</li>
     <li>من الجولة الثانية: اللي على يمين الأخير بالنقاط يبدأ، والأخير يسحب آخر واحد.</li>
@@ -125,11 +141,11 @@ select option{color:#111}
   <h3>أشياء افترضتها (قول لي إذا عندكم غير)</h3>
   <ul>
     <li>الجوكرين المطبوعين بعد ما ينستخدمون إلا لمن شاف الجوكر.</li>
-    <li>اللي شاف الجوكر بس ما عنده متسلسلين: ٨٠ مثل اللي ما شافه.</li>
+    <li>اللي شاف الجوكر بس ما عنده متسلسلين: 80 مثل اللي ما شافه.</li>
     <li>الجوكر اللي يبقى زايد ما ينحسب عليه شي.</li>
-    <li>المتشابه أقله ٣ أوراق، والآص يجي قبل ٢ أو بعد K.</li>
+    <li>المتشابه أقله 3 أوراق، والآص يجي قبل 2 أو بعد K.</li>
   </ul>
-  <p>اسحب أي ورقة بإصبعك وحطها بالمكان اللي تبيه، أو اسحبها للطاولة بالنص عشان ترميها، أو اضغط عليها ضغطتين ورا بعض. اضغط على الورقة عشان تختارها، وعلى الكومة عشان تسحب، وعلى ورقة الأرض عشان تاخذها.</p>
+  <p>اسحب أي ورقة بإصبعك وحطها بالمكان اللي تبيه، أو اسحبها للطاولة بالنص عشان ترميها، أو اضغط عليها ضغطتين ورا بعض. اضغط على الورقة عشان تختارها، وعلى السحبة عشان تسحب، وعلى ورقة الأرض عشان تاخذها.</p>
 </section></div></div></div>
 <div class="wrap">
 
@@ -137,12 +153,12 @@ select option{color:#111}
 <div class="main">
 <style>
 .arena{direction:ltr;position:relative;height:clamp(390px,54vh,490px);margin:4px auto 4px;max-width:620px}
-.seat{direction:rtl;position:absolute;z-index:2;width:clamp(100px,30.5vw,160px);background:#0a2a1df0;border:2px solid #ffffff26;border-radius:14px;padding:6px 9px;font-size:12.5px;line-height:1.35;box-shadow:0 4px 12px #0007}
+.seat{direction:rtl;position:absolute;z-index:2;width:clamp(100px,30.5vw,160px);background:#0a2a1df0;background:color-mix(in srgb,var(--felt2) 55%,#000d);border:2px solid #ffffff26;border-radius:14px;padding:6px 9px;font-size:12.5px;line-height:1.35;box-shadow:0 4px 12px #0007}
 .seat[data-a=t]{top:0;left:50%;transform:translateX(-50%)}.seat[data-a=tl]{top:0;left:3%}.seat[data-a=tr]{top:0;right:3%}
 .seat[data-a=l]{left:0;bottom:7%}.seat[data-a=r]{right:0;bottom:7%}
 .seat .lr.tiny{flex-wrap:nowrap;margin-top:4px}.seat .lr.tiny .cd+.cd{margin-left:-7px}.seat[data-a=m]{bottom:0;left:50%;transform:translateX(-50%)}
 .arena.p5 .seat[data-a=tl]{left:0}.arena.p5 .seat[data-a=tr]{right:0}
-.seat.on{border-color:var(--gold);background:#183f2cf5;box-shadow:0 0 0 4px #f0c75e40,0 4px 14px #0008;animation:glow 1.4s ease-in-out infinite alternate}
+.seat.on{border-color:var(--gold);background:#183f2cf5;background:color-mix(in srgb,var(--felt) 70%,#000c);box-shadow:0 0 0 4px #f0c75e40,0 4px 14px #0008;animation:glow 1.4s ease-in-out infinite alternate}
 @keyframes glow{to{box-shadow:0 0 0 7px #f0c75e22,0 4px 14px #0008}}
 .pn{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800;font-size:15px}.pn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pn span{color:var(--gold);background:#00000055;border-radius:8px;padding:0 7px;font-size:14px;flex:none}
@@ -165,7 +181,7 @@ select option{color:#111}
 <section class="arena p4" id="arena">
   <div class="table" id="tbl">
   <div class="tmsg" id="tmsg" role="status" aria-live="assertive"></div>
-  <div class="slot"><button class="pile" id="stk" aria-label="الكومة"></button><label>الكومة</label></div>
+  <div class="slot"><button class="pile" id="stk" aria-label="السحبة"></button><label>السحبة</label></div>
   <div class="slot"><button class="pile" id="dsc" aria-label="ورقة الأرض"></button><label id="dl">الأرض</label></div>
   <div class="slot"><div class="pile" id="wld"></div><label>الجوكر</label></div>
   </div>
@@ -177,15 +193,15 @@ select option{color:#111}
 .cd .ss{position:absolute;top:21px;left:6px;font-size:13px;line-height:1}
 .cd i{position:absolute;bottom:3px;right:6px;font-style:normal;font-size:28px;line-height:1}
 .cd.rd{color:#c8102e}.clb{display:inline-block;width:.75em;height:.75em;margin:0 .04em;fill:currentColor;vertical-align:baseline;overflow:visible}
-.cd.jk{color:#7a2a22}.cd.jk b{font-size:18px}.cd.jk i{font-size:12px;font-weight:800;bottom:6px}
-.cd em{position:absolute;top:3px;right:4px;font-style:normal;color:#b07d00;font-size:13px}
+.cd.jk{color:#7a2a22}.cd.jk b{font-size:calc(var(--cw,52px)*.46);line-height:1;top:1px;left:auto;right:3px}.cd.jk i{font-size:12px;font-weight:800;bottom:6px}
+.cd em{position:absolute;top:1px;right:3px;font-style:normal;color:#b07d00;font-size:calc(var(--cw,52px)*.42);line-height:1}
 .cd.sel{transform:translateY(-16px);box-shadow:0 0 0 3px var(--gold),0 8px 14px #0006}
 #hand .cd{touch-action:none}#hand .hrow .cd{transition:margin .16s ease,transform .15s}#hand .cd.drag,#hand.notr .cd{transition:none!important}.cd.drag{z-index:5;transition:none;box-shadow:0 0 0 3px var(--gold),0 12px 20px #0007}
-.cd.gp{box-shadow:0 0 0 3px #2fa8ff,0 3px 8px #0005;background:#eef7ff}.cd.gr{box-shadow:0 0 0 3px #b86cff,0 3px 8px #0005;background:#f6efff}.cd.gs{box-shadow:0 0 0 3px #ff8a3d,0 3px 8px #0005;background:#fff3ea}
+.cd.gp{box-shadow:0 0 0 3px var(--cP),0 3px 8px #0005;background:#f3f3f3;background:color-mix(in srgb,var(--cP) 11%,#fff)}.cd.gr{box-shadow:0 0 0 3px var(--cR),0 3px 8px #0005;background:#f3f3f3;background:color-mix(in srgb,var(--cR) 11%,#fff)}.cd.gs{box-shadow:0 0 0 3px var(--cS),0 3px 8px #0005;background:#f3f3f3;background:color-mix(in srgb,var(--cS) 11%,#fff)}
 .cd.sel{box-shadow:0 0 0 3px var(--gold),0 8px 14px #0006}
 .gsum{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px;font-size:14px}
 .gsum span{background:#0000003a;border-radius:20px;padding:3px 10px;color:var(--mut)}.gsum span.ok{color:#9fe0b4;font-weight:600}.gsum span.rd{background:var(--gold);color:#2b1c04;font-weight:800}
-.lg{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:6px;font-size:12px;color:var(--mut)}.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}.lg .gp{background:#2fa8ff}.lg .gr{background:#b86cff}.lg .gs2{background:#ff8a3d}
+.lg{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:6px;font-size:12px;color:var(--mut)}.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}.lg .gp{background:var(--cP)}.lg .gr{background:var(--cR)}.lg .gs2{background:var(--cS)}
 .cd.nw{outline:2px dashed #b07d00;outline-offset:-4px}
 .cd.jk i svg{display:block;width:calc(var(--cw,58px)*.66);height:auto}
 .cd.jk{overflow:hidden}.cd.jk .jw{position:absolute;left:calc(var(--cw,58px)*.06);top:26%;width:1em;text-align:center;word-break:break-all;font:800 max(6px,calc(var(--cw,58px)*.15))/.95 system-ui,sans-serif;color:#c8102e}
@@ -207,7 +223,7 @@ select option{color:#111}
 #st div{color:var(--mut);font-size:14px}#st div.nwl{color:var(--ink);font-weight:600}#st strong{display:block;color:var(--gold)}
 .slot label b{color:var(--gold)}
 .tk .cd{box-shadow:0 0 0 2px var(--gold)}.cd.lt{box-shadow:0 0 0 2px #fff}
-#hand{padding:4px 0 6px;min-height:120px}
+#hand{padding:4px 0 6px;min-height:120px}#hand{border:2px solid transparent;border-radius:12px;transition:border-color .25s,box-shadow .25s}#hand.myturn{border-color:var(--gold);box-shadow:0 0 0 1px #0004,0 0 14px #e6b84a88,inset 0 0 10px #e6b84a33}
 #hand .hrow{display:flex;direction:ltr;justify-content:center;padding:18px 0 2px;min-height:calc(var(--cw,52px)*1.42 + 20px);border-radius:10px}
 #hand.multi .hrow{background:#00000018;margin:4px 0}
 .rsel{display:inline-flex;align-items:center;gap:4px;color:var(--mut);font-size:14px;padding-inline-start:4px}.rsel .btn{min-width:44px;padding:0 10px}.rsel .btn.on{background:var(--gold);color:#2b1c04}
@@ -284,6 +300,40 @@ body.land .ovb .mini{--cw:40px}body.land .ovb .mini .cd b{font-size:14px}body.la
 .nk input{flex:1;min-height:44px;font:inherit;font-size:16px;border-radius:10px;border:0;padding:0 12px;background:#ffffff22;color:var(--ink)}
 .tb{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #ffffff22}
 .sl{padding-inline-start:22px;margin:8px 0}.sl li{margin:3px 0}
+
+:where(body.bk-blue) .back:where(:not(.pv .back)),:where(.pv.bk-blue) .back{background:repeating-linear-gradient(45deg,#1d3f8a 0 6px,#2a52a8 6px 12px)}
+:where(body.bk-black) .back:where(:not(.pv .back)),:where(.pv.bk-black) .back{background:repeating-linear-gradient(45deg,#151515 0 5px,#232323 5px 10px);box-shadow:inset 0 0 0 2px #c9a44a,0 3px 8px #0005}
+:where(body.bk-green) .back:where(:not(.pv .back)),:where(.pv.bk-green) .back{background:radial-gradient(circle,#3fa36a 1.6px,transparent 2.2px) 0 0/8px 8px,#145a32}
+:where(body.bk-purple) .back:where(:not(.pv .back)),:where(.pv.bk-purple) .back{background:repeating-linear-gradient(45deg,#ffffff26 0 2px,transparent 2px 8px),repeating-linear-gradient(-45deg,#ffffff26 0 2px,transparent 2px 8px),#5b2c83}
+:where(body.bk-gold) .back:where(:not(.pv .back)),:where(.pv.bk-gold) .back{background:repeating-linear-gradient(90deg,#00000018 0 3px,transparent 3px 7px),linear-gradient(135deg,#d8a93c,#f3d27a 50%,#b8862a)}
+body.tb-blue,.pv.tb-blue{--felt:#15527c;--felt2:#0e3d5f;--rim:#5b3d1c}
+body.tb-red,.pv.tb-red{--felt:#7c1f2a;--felt2:#5f141d;--rim:#3a2614}
+body.tb-black,.pv.tb-black{--felt:#2b2e35;--felt2:#1c1e23;--rim:#8a6a2a}
+body.tb-purple,.pv.tb-purple{--felt:#43306f;--felt2:#2f2052;--rim:#6b4a1f}
+body.tb-brown,.pv.tb-brown{--felt:#6b4a2b;--felt2:#4f341d;--rim:#2a1a0e}
+.pv.tb-def{--felt2:light-dark(#0d4a31,#072619);--rim:light-dark(#7a2a22,#4d1914)}
+:where(body.cf-classic) .cd:where(:not(.back)):where(:not(.pv .cd)),:where(.pv.cf-classic) .cd:where(:not(.back)){background:#fbf3dd;box-shadow:inset 0 0 0 1px #c9b98f,0 3px 8px #0005}
+:where(body.cf-classic) .cd:where(:not(.pv .cd)) b,:where(.pv.cf-classic) .cd b{font-family:Georgia,'Times New Roman',serif;font-weight:700}
+:where(body.cf-modern) .cd:where(:not(.back)):where(:not(.pv .cd)),:where(.pv.cf-modern) .cd:where(:not(.back)){background:#fff;border-radius:10px}
+:where(body.cf-modern) .cd:where(:not(.pv .cd)) b,:where(.pv.cf-modern) .cd b{font-weight:900;letter-spacing:-.5px}
+:where(body.cf-modern) .cd.rd:where(:not(.pv .cd.rd)),:where(.pv.cf-modern) .cd.rd{color:#e5193f}
+:where(body.cf-big) .cd:where(:not(.pv .cd)) b,:where(.pv.cf-big) .cd b{font-size:calc(var(--cw,52px)*.46);font-weight:900;line-height:1}
+:where(body.cf-big) .cd:where(:not(.pv .cd)) .ss,:where(.pv.cf-big) .cd .ss{display:none}
+:where(body.cf-big) .cd:where(:not(.jk)):where(:not(.pv .cd)) i,:where(.pv.cf-big) .cd:where(:not(.jk)) i{font-size:calc(var(--cw,52px)*.62)}
+:where(body.cf-dark) .cd:where(:not(.back)):where(:not(.pv .cd)),:where(.pv.cf-dark) .cd:where(:not(.back)){background:#1f232b;color:#eef0f3;box-shadow:inset 0 0 0 1px #ffffff26,0 3px 8px #0006}
+:where(body.cf-dark) .cd.rd:where(:not(.pv .cd.rd)),:where(.pv.cf-dark) .cd.rd{color:#ff6b6b}
+:where(body.cf-dark) .cd.gp:where(:not(.pv .cd.gp)),:where(.pv.cf-dark) .cd.gp{background:color-mix(in srgb,var(--cP) 25%,#1f232b)}
+:where(body.cf-dark) .cd.gr:where(:not(.pv .cd.gr)),:where(.pv.cf-dark) .cd.gr{background:color-mix(in srgb,var(--cR) 25%,#1f232b)}
+:where(body.cf-dark) .cd.gs:where(:not(.pv .cd.gs)),:where(.pv.cf-dark) .cd.gs{background:color-mix(in srgb,var(--cS) 25%,#1f232b)}
+:where(body.cf-dark) .cd.jk:where(:not(.pv .cd.jk)),:where(.pv.cf-dark) .cd.jk{background:#fffdf6;color:#7a2a22}
+
+
+.gtx{font-size:14px;line-height:1.7;color:var(--mut);margin:0 0 6px}
+.gex{display:flex;flex-direction:column;align-items:center;margin:4px 0 8px}
+.gex .cex{--cw:40px;padding:4px 0}
+.gm{font-weight:800;font-size:14px;border-radius:20px;padding:2px 12px;background:#0000003a}.gm.ok{color:#9fe0b4}.gm.no{color:#ff9a9a}
+.ghand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;direction:ltr}.ghand .cex{--cw:34px;padding:4px 0}
+.cbox>.gm{display:table;margin:6px auto 0}
 </style>
 
 
@@ -463,12 +513,12 @@ function pickW(n){const o=wOpts();const k=o[Math.max(0,Math.min(n,o.length-1))];
 function reveal(i){
   if(S.wr!=null||S.pick!=null)return;
   if(!isBot(i)){S.pick=i;return}
-  pickW(Math.random()*8|0);say(nm(i)+' اختار ورقة الجوكر من الكومة.');
+  pickW(Math.random()*8|0);say(nm(i)+' اختار ورقة الجوكر من السحبة.');
 }
 function actPick(i,k){
   if(S.pick!==i||S.wr!=null)return;
   const c=pickW(k|0);S.pick=null;if(i===0)S.wShow=c;snd('draw');
-  say(solo0(i)?'اخترت ورقة الجوكر: '+lbl(c):nm(i)+' اختار ورقة الجوكر من الكومة.');render();
+  say(solo0(i)?'اخترت ورقة الجوكر: '+lbl(c):nm(i)+' اختار ورقة الجوكر من السحبة.');render();
 }
 function see(i){S.seen[i]=true;S.pend[i]=false;if(S.phase!=='pre')reveal(i)}
 function lay(i,cards,now){S.laid[i]=cards.slice();if(now)see(i);else S.pend[i]=true}
@@ -495,8 +545,8 @@ function actDraw(i){
   if(S.turn!==i||S.phase!=='draw'||S.pick!=null)return;
   const c=take(),run=!S.seen[i]&&!S.laid[i].length?pureWith(S.hands[i],c):null;
   S.hands[i].push(c);setFx({card:c,who:i,take:true,hide:true});S.drawn=c.id;S.phase='discard';if(i===0)S.sel=[];
-  if(run){lay(i,run,false);say(solo0(i)?'سحبت '+lbl(c)+' وكملت لك سيريل، فأعلنته. بتشوف الجوكر بعد ما ترمي.':nm(i)+' سحب من الكومة وقال سيريل')}
-  else say(solo0(i)?'سحبت '+lbl(c):nm(i)+' سحب من الكومة');
+  if(run){lay(i,run,false);say(solo0(i)?'سحبت '+lbl(c)+' وكملت لك سيريل، فأعلنته. بتشوف الجوكر بعد ما ترمي.':nm(i)+' سحب من السحبة وقال سيريل')}
+  else say(solo0(i)?'سحبت '+lbl(c):nm(i)+' سحب من السحبة');
   render();
 }
 function actTake(i){
@@ -556,7 +606,7 @@ function bot(){
   }
   const c=took?takeDisc(i):take();
   S.hands[i]=h.concat([c]);S.botC=c.id;S.botTook=took;
-  let m=took?nm(i)+' أخذ '+lbl(c)+' من الأرض':nm(i)+' سحب من الكومة';
+  let m=took?nm(i)+' أخذ '+lbl(c)+' من الأرض':nm(i)+' سحب من السحبة';
   if(took&&!S.seen[i]&&!S.laid[i].length){const r=pureWith(h,c);if(r){lay(i,r,false);m+=' وقال سيريل'}}
   if(botLay(i))m+=' وقال سيريل';
   say(m);setFx({card:c,who:i,take:true,hide:!took});S.phase='discard';render();
@@ -580,24 +630,34 @@ function bot2(){
 let fx=null,AC=null,muted=false,rev=false,botSpd=1;
 try{botSpd=+localStorage.getItem('serylSpd')||1}catch(_){}
 try{rev=localStorage.getItem('serylRev')==='1'}catch(_){}
-try{muted=localStorage.getItem('serylMute')==='1'}catch(_){}
-function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(_){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+let vol=.6,MG=null;try{const v=localStorage.getItem('serylVol');if(v!=null)vol=Math.min(1,Math.max(0,+v));else if(localStorage.getItem('serylMute')==='1')vol=0}catch(_){}muted=vol===0;
+function setVol(v){vol=Math.min(1,Math.max(0,v));muted=vol===0;if(MG)MG.gain.value=vol;try{localStorage.setItem('serylVol',String(vol))}catch(_){}}
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=vol;MG.connect(AC.destination)}catch(_){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 document.addEventListener('pointerdown',ac,{capture:true});
 function noise(a,t,dur,shape,ftype,freq,q,vol){
   const buf=a.createBuffer(1,Math.max(1,a.sampleRate*dur|0),a.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*shape(i/d.length);
   const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
   src.buffer=buf;f.type=ftype;f.frequency.value=freq;f.Q.value=q;g.gain.value=vol;
-  src.connect(f);f.connect(g);g.connect(a.destination);src.start(t);
+  src.connect(f);f.connect(g);g.connect(MG||a.destination);src.start(t);
 }
 function snd(type){
   if(muted)return;const a=AC;if(!a||a.state!=='running')return;
   try{
     const t=a.currentTime;
     if(type==='throw'){
-      noise(a,t,.09,x=>(1-x)**4,'bandpass',2400,.9,1);
-      const o=a.createOscillator(),og=a.createGain();o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(70,t+.07);og.gain.setValueAtTime(.22,t);og.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(og);og.connect(a.destination);o.start(t);o.stop(t+.1);
-    }else if(type==='draw')noise(a,t,.24,x=>Math.sin(Math.PI*x)*(1-x)**1.2,'highpass',1700,.5,.45);
+      noise(a,t,.13,x=>Math.min(1,x*10)*(1-x)**2.5,'lowpass',1900,.5,.3);
+      noise(a,t+.075,.07,x=>Math.min(1,x*20)*(1-x)**3,'lowpass',420,.6,.35);
+    }else if(type==='draw'){noise(a,t,.2,x=>Math.sin(Math.PI*x)**2*(1-x),'lowpass',1300,.4,.3);noise(a,t+.01,.12,x=>Math.sin(Math.PI*x)**2,'bandpass',700,.7,.12)}
+    else if(type==='hand'){
+      [[523.25,0],[659.25,.13],[783.99,.26],[1046.5,.39]].forEach(([fq,d],k)=>{
+        const o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain(),st=t+d,L=k===3?1.6:.9;
+        o.type='sine';o2.type='sine';o.frequency.value=fq;o2.frequency.value=fq*2;
+        const g2=a.createGain();g2.gain.value=.18;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(MG||a.destination);
+        g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.16,st+.025);g.gain.exponentialRampToValueAtTime(.001,st+L);
+        o.start(st);o2.start(st);o.stop(st+L+.05);o2.stop(st+L+.05);
+      });
+    }
     else if(type==='shuf')for(let k=0;k<14;k++)noise(a,t+k*.035,.03,x=>(1-x)**3,'bandpass',3000+Math.random()*1500,1.2,.5);
   }catch(_){}
 }
@@ -653,7 +713,7 @@ function move(dir){
 function resCards(i){
   const A=S.arr?.[i],isW=wildFn(S.seen[i],S.wr),row=cs=>cs.map(c=>cardH(c,{w:isW(c)})).join('');
   if(!A||(!S.seen[i]&&i!==S.res.w))return `<div class="rg"><span class="pm">${S.seen[i]?'ما عنده متسلسلين، كل أوراقه عليه':'ما شاف الجيكر'}</span><div class="lr mini">${row(S.hands[i])}</div></div>`;
-  return `<div class="rg"><span class="pm">${i===S.res.w?'هند':'مكتمل'}</span><div class="lr mini grp">${A.melds.map(m=>'<div class="lr">'+row(m)+'</div>').join('')}</div>${A.extra.length?`<span class="pm">عليه (${A.v}${S.round>=7?' × ٢':''})</span><div class="lr mini">${row(A.extra)}</div>`:''}</div>`;
+  return `<div class="rg"><span class="pm">${i===S.res.w?'هند':'مكتمل'}</span><div class="lr mini grp">${A.melds.map(m=>'<div class="lr">'+row(m)+'</div>').join('')}</div>${A.extra.length?`<span class="pm">عليه (${A.v}${S.round>=7?' × 2':''})</span><div class="lr mini">${row(A.extra)}</div>`:''}</div>`;
 }
 function cardH(c,o={}){
   const cls=(o.cls||'');
@@ -675,11 +735,11 @@ function fitHand(hl0){
   });
 }
 function prompt(){
-  if(S.phase==='pre')return S.ready&&S.ready[0]?'تنتظر الباقين يضغطون «يلا نبدأ»…':'رتّب أوراقك. إذا عندك ٣ متسلسلة من نفس الشكل اضغط «أعلن سيريل»، بعدين «يلا نبدأ».';
+  if(S.phase==='pre')return S.ready&&S.ready[0]?'تنتظر الباقين يضغطون «يلا نبدأ»…':'رتّب أوراقك. إذا عندك 3 متسلسلة من نفس الشكل اضغط «أعلن سيريل»، بعدين «يلا نبدأ».';
   if(S.phase==='over')return '';
   if(S.pick!=null&&S.pick!==0)return nm(S.pick)+' يختار ورقة الجوكر…';
   if(S.turn)return 'دور '+nm(S.turn)+'…';
-  if(S.phase==='draw')return 'دورك: اسحب من الكومة'+(S.seen[0]?' أو خذ ورقة الأرض.':'.');
+  if(S.phase==='draw')return 'دورك: اسحب'+(S.seen[0]?' أو خذ ورقة الأرض.':'.');
   return 'اسحب ورقة للنص عشان ترميها (أو اخترها واضغط «ارمِ»)'+(canHand()?'، أو اضغط «هند!» إذا اكتملت.':'. أول فرّة ما يصير أحد يهند.');
 }
 function render(){
@@ -712,6 +772,7 @@ function render(){
   const pr=document.createElement('strong');pr.textContent=prompt();st.append(pr);
   if(localMsg&&localMsg!==toastMsg){toastMsg=localMsg;const tE=$('toast');tE.textContent=localMsg;tE.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>tE.classList.remove('on'),3500)}else if(!localMsg)toastMsg='';
   const myTurn=S.turn===0&&S.phase==='discard';
+  $('hand').classList.toggle('myturn',S.turn===0&&(S.phase==='draw'||S.phase==='discard'));
   $('bStart').hidden=S.phase!=='pre'||!!(S.ready&&S.ready[0]);
   $('bLay').hidden=!!S.laid[0].length||!(S.phase==='pre'||myTurn);
   $('bLay').disabled=!(isPure(selCards())||findPure(S.hands[0]));
@@ -730,7 +791,7 @@ function render(){
     ov.hidden=false;
   }else if(S.pick===0||S.wShow){
     const no=S.mode==='view'?(S.po|0):wOpts().length;
-    $('ovb').innerHTML=S.pick===0?`<h2>اختر ورقة الجوكر</h2><p>أنت أول واحد قال سيريل. اختار ورقة مقلوبة من الكومة، ورقمها يصير جوكر الجولة.</p><div class="wpk">${Array.from({length:no},(_,k)=>`<button class="pile wp" data-k="${k}" aria-label="ورقة ${k+1}"><div class="cd back"></div></button>`).join('')}</div>`:`<h2>جوكر الجولة</h2><p>كل ورقة ${RN[S.wShow.r]} صارت جوكر لكل اللي قالوا سيريل.</p><div class="wpk">${cardH(S.wShow)}</div><div class="acts"><button class="btn pri" id="bWok">كمّل</button></div>`;
+    $('ovb').innerHTML=S.pick===0?`<h2>اختر ورقة الجوكر</h2><p>أنت أول واحد قال سيريل. اختار ورقة مقلوبة من السحبة، ورقمها يصير جوكر الجولة.</p><div class="wpk">${Array.from({length:no},(_,k)=>`<button class="pile wp" data-k="${k}" aria-label="ورقة ${k+1}"><div class="cd back"></div></button>`).join('')}</div>`:`<h2>جوكر الجولة</h2><p>كل ورقة ${RN[S.wShow.r]} صارت جوكر لكل اللي قالوا سيريل.</p><div class="wpk">${cardH(S.wShow)}</div><div class="acts"><button class="btn pri" id="bWok">كمّل</button></div>`;
     ov.hidden=false;
   }else ov.hidden=true;
   if(fx){const f=fx;fx=null;requestAnimationFrame(()=>runFx(f))}
@@ -835,7 +896,7 @@ function createTable(n){
 /* client side */
 function joinTable(code){
   code=normCode(code);joinErr='';
-  if(code.length<5){joinErr='الكود لازم يكون ٥ حروف وأرقام.';renderMenu();return}
+  if(code.length<5){joinErr='الكود لازم يكون 5 حروف وأرقام.';renderMenu();return}
   if(!window.Peer){joinErr='ما قدرت أحمّل خدمة الاتصال. تأكد من الإنترنت وجرب مرة ثانية.';renderMenu();return}
   killPeer();joinFound=false;mode='joining';tCode=code;lobbyView=null;hostNm='';lastV=-1;lastFxQ=0;lastPmQ=0;clearTimeout(timer);
   showMenu('wait');
@@ -900,19 +961,19 @@ function showMenu(s){screen=s;document.body.classList.add('inmenu');renderMenu()
 function showGame(){screen='game';document.body.classList.remove('inmenu');menuMsg='';render();scrollTo(0,0)}
 const MB=(id,txt,cls='')=>`<button class="btn mb ${cls}" id="${id}">${txt}</button>`;
 const SEG=(key,cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="btn${String(cur)===String(v)?' on':''}" data-set="${key}:${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
-const NSEL=()=>`<p class="ml">عدد اللاعبين</p>${SEG('n',menuN,[[4,'٤ لاعبين'],[5,'٥ لاعبين']])}`;
+const NSEL=()=>`<p class="ml">عدد اللاعبين</p>${SEG('n',menuN,[[4,'4 لاعبين'],[5,'5 لاعبين']])}`;
 const NICK=()=>`<label class="nk">اسمك <input id="nick" maxlength="14" value="${esc(nick)}" placeholder="لاعب" autocomplete="off"></label>`;
 const joinLink=()=>{try{const u=new URL(location.href);u.search='?t='+tCode;u.hash='';return u.toString()}catch(_){return ''}};
 function renderMenu(){
   if(screen==='game')return;
   const b=$('mBody'),ae=document.activeElement;
   if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&b.contains(ae))return;
-  $('mRules').hidden=screen!=='rules';$('mFan').hidden=screen!=='main';if(!$('mFan').innerHTML)$('mFan').innerHTML=[0,25,104,37,49].map(id=>cardH(CARD(id))).join('');
+  $('mRules').hidden=true;$('mFan').hidden=screen!=='main';if(!$('mFan').innerHTML)$('mFan').innerHTML=[0,25,104,37,49].map(id=>cardH(CARD(id))).join('');
   const msg=menuMsg?`<p class="mmsg">${esc(menuMsg)}</p>`:'';
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mRul','قوانين اللعبة');break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة');break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mJoin','الانضمام إلى طاولة')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
@@ -932,16 +993,22 @@ function renderMenu(){
         ${NICK()}
         <p class="ml">أسماء الكمبيوتر</p><div class="bns">${[1,2,3,4].map(i=>`<input id="bn${i}" maxlength="14" value="${esc(NAMES[i])}" placeholder="${esc(DEFN[i])}" aria-label="اسم الكمبيوتر ${i}" autocomplete="off">`).join('')}</div>
         <p class="ml">ترتيب الورق</p>${SEG('rev',rev?1:0,[[0,'من اليسار'],[1,'من اليمين']])}
-        <p class="ml">الصوت</p>${SEG('snd',muted?0:1,[[1,'شغال'],[0,'طافي']])}
-        <p class="ml">تلوين المتسلسلات والمتشابهات بيدك</p>${SEG('hl',hl?1:0,[[1,'شغال'],[0,'طافي']])}
+        <p class="ml">مستوى الصوت: <span id="volV" dir="ltr">${Math.round(vol*100)}%</span></p><input type="range" id="volIn" class="vol" min="0" max="100" step="5" value="${Math.round(vol*100)}" aria-label="مستوى الصوت">
+        <p class="ml">تلوين المتسلسلات والمتشابهات بيدك</p>${SEG('hl',hl?1:0,[[1,'شغال'],[0,'طافي']])}${MB('mCol','تخصيص الألوان')}
         <p class="ml">سرعة الكمبيوتر</p>${SEG('spd',botSpd,[[1.4,'هادي'],[1,'عادي'],[.55,'سريع']])}
         <p class="ml">طريقة العرض</p>${SEG('land',landPref==null?'a':landPref?1:0,[['a','تلقائي'],[0,'طول'],[1,'عرض']])}
         <p class="ml">خادم الاتصال (اختياري)</p><p class="pm">إذا ما قدرتوا تدخلون طاولات بعض، الصق هني «ICE Servers Array» من حسابك في Metered. يكفي يكون عند اللي ينشئ الطاولة.</p><textarea id="iceIn" dir="ltr" rows="4" spellcheck="false" autocomplete="off" placeholder="[ { &quot;urls&quot;: &quot;turn:...&quot;, ... } ]"></textarea><p class="pm" id="iceSt">${iceX?'✓ خادم الاتصال محفوظ ('+iceX.length+')':'ما في خادم اتصال محفوظ.'}</p>${iceX?MB('iceDel','احذف خادم الاتصال','ghost'):''}`+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
-    case 'rules':h=MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
+    case 'colors':
+      h=`<h2>تخصيص الألوان</h2><button class="btn mb${COLS.every(([k])=>COL[k]===DEFC[k])?' on':''}" data-set="cdef:1">افتراضي</button>`+COLS.map(([k,t,ex])=>`<div class="cbox"><h3>${t}</h3><div class="cex">${ex().join('')}</div><div class="sws">${PAL.map(c=>`<button class="sw${COL[k]===c?' on':''}" style="background:${c}" data-set="c${k}:${c}" aria-label="${c}" aria-pressed="${COL[k]===c}"></button>`).join('')}<input type="color" class="swc" data-col="${k}" value="${COL[k]}" aria-label="لون ثاني"></div></div>`).join('')+MB('mSet','الرجوع للإعدادات','ghost');break;
+    case 'looks':
+      h=`<h2>تخصيص الأشكال</h2><button class="btn mb" data-set="tdef:1">افتراضي</button>`+[['bk','ظهر الورق'],['tb','الطاولة'],['cf','شكل الورق']].map(([k,t])=>`<div class="cbox"><h3>${t}</h3><div class="opts">${THO[k].map(([v,l])=>`<button class="opt${THM[k]===v?' on':''}" data-set="${k}:${v}" aria-pressed="${THM[k]===v}">${thPv(k,v)}<span>${l}</span></button>`).join('')}</div></div>`).join('')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
+    case 'rules':h=guideH().replace('</h2>','</h2>'+MB('mBack','الرجوع للقائمة الرئيسية','ghost top'));break;
   }
   b.innerHTML=h;
 }
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.col){setCol(e.target.dataset.col,e.target.value);e.target.blur();renderMenu();return}if(e.target.id==='volIn'&&!muted){ac();setTimeout(()=>snd('draw'),40)}});
 document.addEventListener('input',e=>{
+  if(e.target.id==='volIn'){setVol(+e.target.value/100);const l=$('volV');if(l)l.textContent=Math.round(vol*100)+'%';return}
   const bm=/^bn([1-4])$/.exec(e.target.id);
   if(bm){const i=+bm[1];NAMES[i]=e.target.value.trim()?clean(e.target.value):DEFN[i];try{localStorage.setItem('serylBots',JSON.stringify(NAMES))}catch(_){}return}
   if(e.target.id==='iceIn'){const a=parseIce(e.target.value);const st=$('iceSt');if(a===null){if(st)st.textContent='✗ النص هذا مو صحيح. انسخ «ICE Servers Array» كامل.'}else{iceX=a.length?a:null;try{if(iceX)localStorage.setItem('serylIce',JSON.stringify(iceX));else localStorage.removeItem('serylIce')}catch(_){}if(st)st.textContent=iceX?'✓ انحفظ خادم الاتصال ('+iceX.length+')':'ما في خادم اتصال محفوظ.'}return}
@@ -949,11 +1016,61 @@ document.addEventListener('input',e=>{
   if(e.target.id==='nick'){nick=e.target.value;try{localStorage.setItem('serylNick',nick)}catch(_){}if(mode==='joining')send(hostConn,{t:'name',name:myName()});if(mode==='host')publish()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='codeIn'){e.preventDefault();joinTable(codeIn)}});
+const DEFC={P:'#2fa8ff',R:'#b86cff',S:'#ff8a3d'};let COL={...DEFC};try{const c=JSON.parse(localStorage.getItem('serylCol')||'null');if(c)COL={...DEFC,...c}}catch(_){}
+const PAL=['#2fa8ff','#b86cff','#ff8a3d','#22c55e','#ef4444','#eab308','#ec4899','#14b8a6','#6366f1','#8b5a2b'];
+function applyCol(){const r=document.documentElement.style;for(const k in COL)r.setProperty('--c'+k,COL[k])}
+function setCol(k,v){if(!/^#[0-9a-f]{6}$/i.test(v)||!(k in DEFC))return;COL[k]=v.toLowerCase();applyCol();try{localStorage.setItem('serylCol',JSON.stringify(COL))}catch(_){}}
+applyCol();
+const COLS=[['P','متسلسل أصلي (بدون جوكر)',()=>[{id:'x1',r:5,s:1},{id:'x2',r:6,s:1},{id:'x3',r:7,s:1}].map(c=>cardH(c,{cls:'gp'}))],
+ ['R','متسلسل ثاني (فيه جوكر)',()=>[cardH({id:'x4',r:9,s:0},{cls:'gr'}),cardH({id:'x5',r:4,s:2},{cls:'gr',w:1}),cardH({id:'x6',r:11,s:0},{cls:'gr'})]],
+ ['S','متشابهات',()=>[{id:'x7',r:8,s:0},{id:'x8',r:8,s:1},{id:'x9',r:8,s:3}].map(c=>cardH(c,{cls:'gs'}))]];
+const DEFT={bk:'def',tb:'def',cf:'def'};let THM={...DEFT};try{const t=JSON.parse(localStorage.getItem('serylThm')||'null');if(t)THM={...DEFT,...t}}catch(_){}
+const THO={bk:[['def','الأحمر'],['blue','أزرق'],['black','أسود وذهبي'],['green','أخضر منقط'],['purple','بنفسجي'],['gold','ذهبي']],
+ tb:[['def','الأخضر'],['blue','أزرق'],['red','أحمر'],['black','أسود'],['purple','بنفسجي'],['brown','بني']],
+ cf:[['def','الأساسي'],['classic','كلاسيكي'],['modern','عصري'],['big','كبير وواضح'],['dark','ليلي']]};
+function applyThm(){const c=document.body.classList;[...c].forEach(x=>{if(/^(bk|tb|cf)-/.test(x))c.remove(x)});for(const k in THM)if(THM[k]!=='def')c.add(k+'-'+THM[k]);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.body).getPropertyValue('--felt').trim()||'#12603f'}
+function setThm(k,v){if(!(k in DEFT)||!THO[k].some(o=>o[0]===v))return;THM[k]=v;applyThm();try{localStorage.setItem('serylThm',JSON.stringify(THM))}catch(_){}}
+const thPv=(k,v)=>k==='bk'?`<div class="pv bk-${v}"><div class="cd back"></div></div>`:k==='tb'?`<div class="pv tb-${v}"><div class="tbp"></div></div>`:`<div class="pv cf-${v}">${cardH({id:'t1',r:1,s:1})}${cardH({id:'t2',r:13,s:0})}</div>`;
+applyThm();
+
+function guideH(){
+  let n=0;const C=(r,s,o={})=>cardH({id:'gd'+(n++),r,s},o);
+  const W=(r,s,cls='')=>C(r,s,{w:1,cls});
+  const ex=(cards,ok,cap)=>`<div class="gex"><div class="cex">${cards.join('')}</div><span class="gm ${ok?'ok':'no'}">${ok?'✓':'✗'} ${cap}</span></div>`;
+  const sec=(t,p,body)=>`<div class="cbox"><h3>${t}</h3><p class="gtx">${p}</p>${body}</div>`;
+  return `<h2>قوانين اللعبة</h2>`+
+  sec('1. الأوراق والجوكر','كل لاعب ياخذ 13 ورقة. الجوكر الأصلي (المهرج) يقدر يصير أي ورقة.',
+    ex([C(0,0),C(0,1)],1,'الجوكر الأصلي'))+
+  sec('2. سيريل','قبل ما يبدأ اللعب، اللي عنده متسلسل أصلي (3 أوراق أو أكثر من نفس الشكل ورا بعض) يضغط «أعلن سيريل». الأوراق تظل بيده، هذا بس إعلان.',
+    ex([C(5,1,{cls:'gp'}),C(6,1,{cls:'gp'}),C(7,1,{cls:'gp'})],1,'يقدر يعلن سيريل'))+
+  sec('3. جوكر القيم','أول واحد يعلن سيريل يسحب ورقة عشوائية من السحبة، ورقمها يصير جوكر. مثلاً إذا طلعت 4، كل الأربعات تصير جوكر (عليها نجمة) وتقدر تحطها مكان أي ورقة. بس اللي شاف الجوكر هو اللي يقدر يستخدمها.',
+    ex([W(4,0),W(4,1),W(4,2),W(4,3)],1,'كل الأربعات جوكر'))+
+  sec('4. المتسلسل الأصلي','نفس الشكل، أرقام ورا بعض، وبدون أي جوكر. الإكة تنحسب قبل 2 أو بعد K.',
+    ex([C(9,0,{cls:'gp'}),C(10,0,{cls:'gp'}),C(11,0,{cls:'gp'}),C(12,0,{cls:'gp'})],1,'متسلسل أصلي')+
+    ex([C(12,2,{cls:'gp'}),C(13,2,{cls:'gp'}),C(1,2,{cls:'gp'})],1,'<bdi dir="ltr">Q K A</bdi> يمشي')+
+    ex([C(1,3,{cls:'gp'}),C(2,3,{cls:'gp'}),C(3,3,{cls:'gp'})],1,'<bdi dir="ltr">A 2 3</bdi> يمشي')+
+    ex([C(13,1),C(1,1),C(2,1)],0,'<bdi dir="ltr">K A 2</bdi> ما يمشي')+
+    ex([C(5,1),C(6,0),C(7,1)],0,'الأشكال مختلفة'))+
+  sec('5. المتسلسل الثاني','مثل الأصلي بس يجوز فيه جوكر مكان ورقة ناقصة.',
+    ex([C(9,3,{cls:'gr'}),W(4,1,'gr'),C(11,3,{cls:'gr'}),C(12,3,{cls:'gr'})],1,'الجوكر مكان 10'))+
+  sec('6. المتشابهات','نفس الرقم، من 3 إلى 4 أوراق، وكل ورقة شكلها مختلف.',
+    ex([C(8,0,{cls:'gs'}),C(8,1,{cls:'gs'}),C(8,3,{cls:'gs'})],1,'متشابهات')+
+    ex([C(8,0),C(8,0),C(8,1)],0,'شكلين نفس بعض')+
+    ex([C(8,0),C(8,1),C(8,2),C(8,3),C(8,1)],0,'أكثر من 4'))+
+  sec('7. الهند','عشان تهند لازم يكون عندك: متسلسل أصلي، ومتسلسل ثاني، وكل الباقي متسلسلات أو متشابهات. وما تقدر تهند بأول لفة. هذا مثال يد كاملة:',
+    `<div class="ghand">${[[C(3,1,{cls:'gp'}),C(4,1,{cls:'gp'}),C(5,1,{cls:'gp'})],[C(9,3,{cls:'gr'}),C(10,3,{cls:'gr'}),W(4,2,'gr'),C(12,3,{cls:'gr'})],[C(7,0,{cls:'gs'}),C(7,1,{cls:'gs'}),C(7,2,{cls:'gs'})],[C(13,0,{cls:'gs'}),C(13,1,{cls:'gs'}),C(13,3,{cls:'gs'})]].map(g=>`<div class="cex">${g.join('')}</div>`).join('')}</div><span class="gm ok">✓ هند!</span>`)+
+  sec('8. الحساب','اللي يهند ياخذ −20. اللي ما شاف الجوكر عليه 80. اللي شاف الجوكر وعنده متسلسلين يحسب الأوراق الزايدة بس: الصور 10، الإكة 11، والباقي بأرقامها. وإذا ما عنده متسلسلين عليه 80. والجولة السابعة كل شي فيها دبل.',
+    ex([C(13,0),C(1,1),C(7,2)],1,'<bdi dir="ltr">10 + 11 + 7 = 28</bdi> نقطة'));
+}
 function applySet(k,v){
   switch(k){
     case 'n':menuN=+v===5?5:4;break;
     case 'rev':rev=v==='1';try{localStorage.setItem('serylRev',rev?'1':'0')}catch(_){}if(S&&S.hands&&S.hands[0])sortHand('s');break;
     case 'snd':muted=v==='0';try{localStorage.setItem('serylMute',muted?'1':'0')}catch(_){}if(!muted){ac();setTimeout(()=>snd('draw'),50)}break;
+    case 'cP':case 'cR':case 'cS':setCol(k[1],v);break;
+    case 'cdef':COL={...DEFC};applyCol();try{localStorage.removeItem('serylCol')}catch(_){}break;
+    case 'bk':case 'tb':case 'cf':setThm(k,v);break;
+    case 'tdef':THM={...DEFT};applyThm();try{localStorage.removeItem('serylThm')}catch(_){}break;
     case 'hl':hl=v==='1';try{localStorage.setItem('serylHl',hl?'1':'0')}catch(_){}break;
     case 'spd':botSpd=+v||1;try{localStorage.setItem('serylSpd',String(botSpd))}catch(_){}break;
     case 'land':landPref=v==='a'?null:v==='1';try{if(landPref==null)localStorage.removeItem('serylLand');else localStorage.setItem('serylLand',landPref?'1':'0')}catch(_){}setLand(landPref??autoLand());break;
@@ -976,7 +1093,7 @@ document.addEventListener('fullscreenchange',fsSync);document.addEventListener('
 let tmT=0;
 function tblAlert(t){const e=$('tmsg');if(!e)return;e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(tmT);tmT=setTimeout(()=>e.classList.remove('on'),1000)}
 function noThrow(){if(!S)return;if(S.phase==='pre')tblAlert('استنى يبدأ اللعب');else if(S.turn!==0)tblAlert('مو دورك');else if(S.phase==='draw')tblAlert('ما سحبت! اسحب')}
-function handFx(w){
+function handFx(w){snd('hand');
   if(RM){resAt=0;return}
   resAt=Date.now()+1900;
   const st=document.querySelector('.seat[data-p="'+w+'"]'),tb=$('tbl');
@@ -1007,6 +1124,8 @@ document.addEventListener('click',e=>{
     case 'mPlay':menuMsg='';showMenu('play');return;
     case 'mCreate':menuMsg='';showMenu('create');return;
     case 'mSet':showMenu('settings');return;
+    case 'mCol':showMenu('colors');return;
+    case 'mLook':showMenu('looks');return;
     case 'mRul':showMenu('rules');return;
     case 'mBack':showMenu('main');return;
     case 'fsB':toggleFs();return;
