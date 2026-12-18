@@ -506,7 +506,7 @@ function newGame(n){
 }
 function startRound(){
   clearTimeout(timer);
-  const d=newDeck();S.round++;S.deal=(S.deal||0)+1;S.hw=null;S.ardy=null;S.kh=null;S.ordC=[];S.hands=[];
+  const d=newDeck();S.round++;S.deal=(S.deal||0)+1;S.hw=null;S.ardy=null;S.kh=null;S.ordC=[];S.pkd=Array(S.n).fill(false);S.hands=[];
   for(let i=0;i<S.n;i++)S.hands.push(d.splice(-13));
   S.stock=d;S.disc=[S.stock.pop()];
   S.laid=Array.from({length:S.n},()=>[]);S.seen=Array(S.n).fill(false);S.pend=Array(S.n).fill(false);
@@ -530,7 +530,7 @@ function reveal(i){
 function actPick(i,k){
   if(S.pick!==i||S.wr!=null)return;
   const c=pickW(k|0);S.pick=null;if(i===0)S.wShow=c;snd('draw');
-  say(solo0(i)?'اخترت ورقة الجوكر: '+lbl(c):nm(i)+' اختار ورقة الجوكر من السحبة.');render();
+  say(solo0(i)?(S.hard?'اخترت ورقة الجوكر.':'اخترت ورقة الجوكر: '+lbl(c)):nm(i)+' اختار ورقة الجوكر من السحبة.');render();
 }
 function see(i){S.seen[i]=true;S.pend[i]=false;if(S.phase!=='pre')reveal(i)}
 function lay(i,cards,now){S.laid[i]=cards.slice();if(now)see(i);else S.pend[i]=true}
@@ -896,7 +896,7 @@ function render(){setTimeout(tick,0);
     const no=S.mode==='view'?(S.po|0):wOpts().length;
     $('ovb').innerHTML=S.pick===0?`<h2>اختر ورقة الجوكر</h2><p>أنت أول واحد قال سيريل. اختار ورقة مقلوبة من السحبة، ورقمها يصير جوكر الجولة.</p><div class="wpk">${Array.from({length:no},(_,k)=>`<button class="pile wp" data-k="${k}" aria-label="ورقة ${k+1}"><div class="cd back"></div></button>`).join('')}</div>`:`<h2>جوكر الجولة</h2><p>كل ورقة ${RN[S.wShow.r]} صارت جوكر لكل اللي قالوا سيريل.</p><div class="wpk">${cardH(S.wShow)}</div><div class="acts"><button class="btn pri" id="bWok">كمّل</button></div>`;
     ov.hidden=false;
-  }else if(S.hard&&S.seen[0]&&S.wc&&peekK!==pk()&&!S.res){
+  }else if(S.hard&&S.seen[0]&&S.wc&&!(S.pkd&&S.pkd[0])&&peekK!==pk()&&!S.res){
     $('ovb').innerHTML=`<h2>جوكر الجولة</h2><p>كل ورقة ${RN[S.wc.r]} صارت جوكر. شوفه زين واحفظه، لأنه بعد ما تضغط «حفظته» ينقلب وما تقدر تشوفه مرة ثانية.</p><div class="wpk">${cardH(S.wc)}</div><div class="acts"><button class="btn pri" id="bPeek">حفظته</button></div>`;
     ov.hidden=false;
   }else ov.hidden=true;
@@ -929,7 +929,7 @@ function publish(){if(mode!=='host'||pubT)return;pubT=setTimeout(()=>{pubT=0;
 },40)}
 function hostInfo(i){
   const ids=a=>a.map(c=>c.id);
-  const g={deal:S.deal||0,hw:S.hw,ardy:S.ardy,kh:S.kh,hard:S.hard?1:0,tl:S.tl||0,tr:S.tEnd?Math.max(0,S.tEnd-Date.now()):null,v:pubV,n:S.n,names:S.names,kind:S.kind,peers:S.peers,totals:S.totals,round:S.round,turn:S.turn,phase:S.phase,tc:S.tc,seen:S.seen,pend:S.pend,ready:S.ready,
+  const g={pkd:S.pkd,deal:S.deal||0,hw:S.hw,ardy:S.ardy,kh:S.kh,hard:S.hard?1:0,tl:S.tl||0,tr:S.tEnd?Math.max(0,S.tEnd-Date.now()):null,v:pubV,n:S.n,names:S.names,kind:S.kind,peers:S.peers,totals:S.totals,round:S.round,turn:S.turn,phase:S.phase,tc:S.tc,seen:S.seen,pend:S.pend,ready:S.ready,
     laid:S.laid.map(ids),hc:S.hands.map(h=>h.length),top:S.disc.length?S.disc[S.disc.length-1].id:null,und:S.disc.length>1?S.disc[S.disc.length-2].id:null,lastBy:S.lastBy,sc:S.stock.length,wc:S.wc&&S.seen[i]?S.wc.id:null,
     log:(S.log||[]).slice(-3),lot:S.lot||'',final:!!S.final,fx:S.lastFx||null,pm:S.pm&&S.pm.to===i?S.pm:{q:S.pm?.q||0},drawn:S.turn===i?S.drawn:null,pick:S.pick,po:S.pick===i?wOpts().length:0,hist:S.hist||[],
     h:S.kind.map((k,j)=>j===i?ids(S.hands[j]):null),name:myName()};
@@ -947,6 +947,7 @@ function applyAct(i,a){
     case 'arrok':setRowsFor(i,a.o);actArr(i);break;
     case 'rows':setRowsFor(i,a.o);break;
     case 'ready':actReady(i);break;
+    case 'peek':if(S.pkd&&!S.pkd[i]){S.pkd[i]=true;render()}break;
     case 'pick':{const v=num(a.c);if(v!=null&&v<8)actPick(i,v);break}
   }
 }
@@ -1055,7 +1056,7 @@ function applyView(g){
   S={mode:'view',n,names:rot(g.names).map(clean),kind:rot(g.kind),totals:rot(g.totals),round:g.round,turn:V(g.turn),phase:g.phase,tc:g.tc,seen:rot(g.seen),pend:rot(g.pend),ready:rot(g.ready),
     laid:rot(g.laid).map(a=>a.map(CARD)),hands:Array.from({length:n},(_,j)=>j===0?ord.map(CARD):Array(g.hc[R(j)]).fill(null)),stock:{length:g.sc},
     disc:g.top!=null?(g.und!=null?[CARD(g.und)]:[]).concat([CARD(g.top)]):[],lastBy:g.lastBy>=0?V(g.lastBy):g.lastBy,wc,wr:wc?wc.r:null,log:Array.isArray(g.log)?g.log.map(String):[],final:!!g.final,lot:typeof g.lot==='string'?g.lot:'',sel:prevSel,drawn:g.drawn,
-    pick:g.pick!=null?V(g.pick):null,po:g.po|0,wShow:cWShow,hard:!!g.hard,deal:g.deal||0,hw:g.hw!=null?V(g.hw):null,ardy:Array.isArray(g.ardy)?rot(g.ardy):null,kh:g.kh?{i:V(g.kh.i),p:g.kh.p|0,rows:Array.isArray(g.kh.rows)?g.kh.rows.map(r=>r.map(CARD)):[]}:null,hist:Array.isArray(g.hist)?g.hist.map(rot):[]};
+    pick:g.pick!=null?V(g.pick):null,po:g.po|0,wShow:cWShow,hard:!!g.hard,pkd:Array.isArray(g.pkd)?rot(g.pkd):null,deal:g.deal||0,hw:g.hw!=null?V(g.hw):null,ardy:Array.isArray(g.ardy)?rot(g.ardy):null,kh:g.kh?{i:V(g.kh.i),p:g.kh.p|0,rows:Array.isArray(g.kh.rows)?g.kh.rows.map(r=>r.map(CARD)):[]}:null,hist:Array.isArray(g.hist)?g.hist.map(rot):[]};
   if(fresh){sortHand('s');snd('shuf');localMsg=''}
   if(g.res){S.res={w:V(g.res.w),sc:rot(g.res.sc)};S.hands=rot(g.res.hands).map(a=>a.map(CARD));S.arr=rot(g.res.arr).map(a=>a?{v:a.v,melds:a.m.map(x=>x.map(CARD)),extra:a.x.map(CARD)}:null);if(!wasOver&&!wasArr){snd('throw');handFx(S.res.w)}else if(wasArr)resAt=0}
   if(g.phase==='arr'&&!wasArr&&g.hw!=null){snd('throw');handFx(V(g.hw))}
@@ -1096,7 +1097,7 @@ function renderMenu(){
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+'<p class="ver" dir="ltr">V 0.69</p>';break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+'<p class="ver" dir="ltr">V 0.70</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}${DSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mJoin','الانضمام إلى طاولة')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
@@ -1280,8 +1281,8 @@ document.addEventListener('click',e=>{
   if(t.id==='bMk'){const pl=mkPlan();if(pl){if(pl.rm>=0){if(pl.part)MGP[pl.rm]=pl.part;else MGP.splice(pl.rm,1)}else{MGP=MGP.filter((_,k)=>!pl.gs.includes(k));MGP.push(pl.ids)}}S.sel=[];render();return}
   if(t.id==='bKh'){if(!cl)replayRound();return}
   if(t.id==='bArr'){if(S.phase==='arr'){if(cl)sendAct('arrok',null,myRows());else actArr(0)}return}
-  if(t.id==='bPeek'){peekK=pk();render();return}
-  if(t.id==='bWok'){if(S.hard&&S.wc)peekK=pk();if(cl){cWShow=null;S.wShow=null}else S.wShow=null;render();if(!cl)resumeBot();return}
+  if(t.id==='bPeek'){peekK=pk();if(cl)sendAct('peek');else if(S.pkd)S.pkd[0]=true;render();return}
+  if(t.id==='bWok'){if(S.hard&&S.wc){peekK=pk();if(cl)sendAct('peek');else if(S.pkd)S.pkd[0]=true}if(cl){cWShow=null;S.wShow=null}else S.wShow=null;render();if(!cl)resumeBot();return}
   if(t.id==='bNew'){if(cl)return;if(REAL){S=REAL;REAL=null;render();resumeBot();return}newGame(S.n);return}
   const myDraw=S.turn===0&&S.phase==='draw'&&S.pick==null;
   if(['stk','dsc','bStart','bLay','bDis','bHand'].includes(t.id))localMsg='';
