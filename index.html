@@ -334,6 +334,9 @@ body.tb-brown,.pv.tb-brown{--felt:#6b4a2b;--felt2:#4f341d;--rim:#2a1a0e}
 .gm{font-weight:800;font-size:14px;border-radius:20px;padding:2px 12px;background:#0000003a}.gm.ok{color:#9fe0b4}.gm.no{color:#ff9a9a}
 .ghand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;direction:ltr}.ghand .cex{--cw:34px;padding:4px 0}
 .cbox>.gm{display:table;margin:6px auto 0}
+.tmr{position:absolute;top:-15px;left:50%;transform:translateX(-50%);z-index:4;min-width:30px;height:30px;padding:0 4px;border-radius:15px;background:var(--gold);color:#2b1c04;font:800 15px/30px Cairo,sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 6px #0008;direction:ltr}.tmr.lo{background:#e5484d;color:#fff}
+.tsel .btn{white-space:nowrap;font-size:14px;padding:0 4px}
+.pwr{display:flex;gap:8px}.pwr input{flex:1;min-height:48px;font:inherit;font-size:16px;border-radius:10px;border:2px solid #ffffff26;padding:0 12px;background:#00000030;color:var(--ink)}.pwr .btn{min-width:80px}
 </style>
 
 
@@ -490,7 +493,7 @@ function newGame(n){
   if(seatsCfg){n=seatsCfg.length;seatsCfg=[seatsCfg[0]].concat(shuffle(seatsCfg.slice(1)))}
   S={n,totals:Array(n).fill(0),round:0,starter:Math.random()*n|0,final:false,hist:[]};
   if(seatsCfg){S.names=seatsCfg.map(x=>x.name);S.kind=seatsCfg.map(x=>x.k);S.peers=seatsCfg.map(x=>x.peer||null)}
-  startRound();
+  S.tl=mode==='host'?tlim:0;startRound();
 }
 function startRound(){
   clearTimeout(timer);
@@ -527,14 +530,29 @@ function take(){
   if(!S.stock.length){const top=S.disc.pop();S.stock=shuffle(S.disc);S.disc=[top]}
   return S.stock.pop();
 }
-function schedule(){clearTimeout(timer);timer=setTimeout(bot,950*botSpd)}
-function resumeBot(){if(!S||mode==='client'||S.phase==='pre'||S.phase==='over'||!isBot(S.turn))return;clearTimeout(timer);timer=S.phase==='draw'?setTimeout(bot,800*botSpd):setTimeout(bot2,600*botSpd)}
+function schedule(){clearTimeout(timer);timer=setTimeout(bot,BD(950))}
+function resumeBot(){if(!S||mode==='client'||S.phase==='pre'||S.phase==='over'||!isBot(S.turn))return;clearTimeout(timer);timer=S.phase==='draw'?setTimeout(bot,BD(800)):setTimeout(bot2,BD(600))}
 function begin(){
-  S.phase='draw';say('بدأ اللعب.');
+  S.phase='draw';armT();say('بدأ اللعب.');
   for(let k=0;k<S.n;k++){const j=(S.starter+k)%S.n;if(S.seen[j]){reveal(j);break}}
   render();resumeBot();
 }
-function next(){S.tc=(S.tc||0)+1;S.turn=(S.turn+1)%S.n;S.phase='draw';S.drawn=null;render();resumeBot()}
+function next(){S.tc=(S.tc||0)+1;S.turn=(S.turn+1)%S.n;S.phase='draw';S.drawn=null;armT();render();resumeBot()}
+let tT=0,cEnd=0,tlim=0;try{tlim=+localStorage.getItem('serylTl')||0}catch(_){}
+function armT(){clearTimeout(tT);if(!S)return;S.tEnd=0;S.auto=null;if(!S.tl||mode==='client'||!(S.phase==='draw'||S.phase==='discard')||isBot(S.turn))return;
+  S.tEnd=Date.now()+S.tl*1000;const tc=S.tc,rd=S.round;tT=setTimeout(()=>{if(S&&S.tc===tc&&S.round===rd&&!isBot(S.turn))autoT()},S.tl*1000+120)}
+function autoT(){
+  const i=S.turn;if(!(S.phase==='draw'||S.phase==='discard'))return;
+  S.auto=i;S.tEnd=0;if(i===0){S.sel=[];S.wShow=null}
+  if(S.pick===i)actPick(i,Math.random()*8|0);
+  say(solo0(i)?'خلص وقتك، والكمبيوتر لعب بدالك.':nm(i)+' خلص وقته، والكمبيوتر لعب بداله.');
+  if(S.phase==='draw')bot();else bot2();
+}
+const endT=()=>mode==='client'?cEnd:(S&&S.tEnd)||0;
+setInterval(()=>{const el=document.querySelector('.seat.on .tmr');if(!el)return;const e=endT();if(!e){el.remove();return}const sec=Math.max(0,Math.ceil((e-Date.now())/1000));if(el.textContent!==String(sec))el.textContent=sec;el.classList.toggle('lo',sec<=5)},250);
+let iceOpen=false,iceErr=false;const ICEH='6b7afe16c48837e1306cb3a334947c9adeada843be8e4bb5d591f8b7792e231e';
+async function tryIce(){const el=$('icePw');const v=el?el.value:'';let ok=false;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('seryl-ice:'+v));ok=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===ICEH}catch(_){}if(el){el.value='';el.blur()}iceOpen=ok;iceErr=!ok;renderMenu()}
+const TSEL=()=>`<p class="ml">وقت الدور</p><div class="tsel">${SEG('tl',tlim,[[0,'بدون'],[10,'10 ثواني'],[30,'30 ثانية'],[60,'60 ثانية']])}</div><p class="pm">إذا خلص الوقت وما لعب، الكمبيوتر يلعب بداله.</p>`;
 
 function actReady(i){
   if(S.phase!=='pre'||S.ready[i])return;
@@ -586,7 +604,7 @@ function doDiscard(i,d){
   if(S.pend[i])see(i);if(i===0)S.sel=[];next();
 }
 function endRound(w,d){
-  clearTimeout(timer);
+  clearTimeout(timer);clearTimeout(tT);S.tEnd=0;S.auto=null;
   S.hands[w]=minus(S.hands[w],[d]);throwC(w,d);snd('throw');
   const x=S.round>=7?2:1,arr=S.hands.map((h,i)=>S.seen[i]||i===w?arrange(h,wildFn(S.seen[i],S.wr)):null);
   const sc=S.hands.map((h,i)=>{if(i===w)return -20*x;if(!S.seen[i]||!arr[i])return 80*x;return arr[i].v*x});S.final=S.round>=7;S.arr=arr;
@@ -595,7 +613,7 @@ function endRound(w,d){
 }
 function bot(){
   if(!S||mode==='client')return;
-  const i=S.turn;if(!isBot(i)||S.phase!=='draw')return;
+  const i=S.turn;if(!(isBot(i)||S.auto===i)||S.phase!=='draw')return;
   if(S.pick!=null||S.wShow){schedule();return}
   const isW=wildFn(S.seen[i],S.wr),h=S.hands[i];
   const top=S.disc[S.disc.length-1];let took=false;
@@ -610,11 +628,11 @@ function bot(){
   if(took&&!S.seen[i]&&!S.laid[i].length){const r=pureWith(h,c);if(r){lay(i,r,false);m+=' وقال سيريل'}}
   if(botLay(i))m+=' وقال سيريل';
   say(m);setFx({card:c,who:i,take:true,hide:!took});S.phase='discard';render();
-  clearTimeout(timer);timer=setTimeout(bot2,750*botSpd);
+  clearTimeout(timer);timer=setTimeout(bot2,S.auto===i?600:BD(750));
 }
 function bot2(){
   if(!S||mode==='client')return;
-  const i=S.turn;if(!isBot(i)||S.phase!=='discard')return;
+  const i=S.turn;if(!(isBot(i)||S.auto===i)||S.phase!=='discard')return;
   if(S.pick!=null||S.wShow){clearTimeout(timer);timer=setTimeout(bot2,600);return}
   const isW=wildFn(S.seen[i],S.wr),h=S.hands[i];
   if(canHand())for(const d of uniq(h))if(canWin(minus(h,[d]),isW,0,0)){endRound(i,d);return}
@@ -628,7 +646,8 @@ function bot2(){
   say(m);setFx({card:bd,who:i});S.sel=[];next();
 }
 let fx=null,AC=null,muted=false,rev=false,botSpd=1;
-try{botSpd=+localStorage.getItem('serylSpd')||1}catch(_){}
+try{const v=localStorage.getItem('serylSpd');botSpd=v==null?1:+v;if(![1.4,1,0].includes(botSpd))botSpd=1}catch(_){}
+const BD=ms=>botSpd===0?Math.round(1000+7000*Math.random()**2):ms*botSpd;
 try{rev=localStorage.getItem('serylRev')==='1'}catch(_){}
 let vol=.6,MG=null;try{const v=localStorage.getItem('serylVol');if(v!=null)vol=Math.min(1,Math.max(0,+v));else if(localStorage.getItem('serylMute')==='1')vol=0}catch(_){}muted=vol===0;
 function setVol(v){vol=Math.min(1,Math.max(0,v));muted=vol===0;if(MG)MG.gain.value=vol;try{localStorage.setItem('serylVol',String(vol))}catch(_){}}
@@ -748,7 +767,7 @@ function render(){
   if(!exitArm)$('bExit').textContent='خروج';$('rndl').textContent='الجولة '+S.round+' من 7'+(S.round===7?' · مدبولة':'');
   const ar=$('arena');ar.className='arena p'+S.n;ar.querySelectorAll('.seat').forEach(x=>x.remove());
   const AREAS=S.n===5?['m','r','tr','tl','l']:['m','r','t','l'];
-  ar.insertAdjacentHTML('beforeend',S.hands.map((h,i)=>`<div class="seat ${S.turn===i&&S.phase!=='over'&&S.phase!=='pre'?'on':''}" data-p="${i}" data-a="${AREAS[i]}" style="grid-area:${AREAS[i]}"><div class="pn"><b>${esc(dn(i))}</b><span>${S.totals[i]}</span></div><div class="pm">${on&&S.kind&&S.kind[i]==='bot'?'كمبيوتر · ':''}${S.seen[i]?'<span class="sw">شاف الجيكر</span>':'ما شاف الجيكر'}${on&&S.phase==='pre'&&S.ready&&!S.ready[i]?' · يرتّب':''}</div>${i&&S.laid[i].length?`<div class="lr tiny" title="سيريل">${S.laid[i].map(c=>cardH(c)).join('')}</div>`:''}</div>`).join(''));
+  ar.insertAdjacentHTML('beforeend',S.hands.map((h,i)=>`<div class="seat ${S.turn===i&&S.phase!=='over'&&S.phase!=='pre'?'on':''}" data-p="${i}" data-a="${AREAS[i]}" style="grid-area:${AREAS[i]}">${S.turn===i&&(S.phase==='draw'||S.phase==='discard')&&endT()?'<i class="tmr" aria-label="الوقت الباقي">'+Math.max(0,Math.ceil((endT()-Date.now())/1000))+'</i>':''}<div class="pn"><b>${esc(dn(i))}</b><span>${S.totals[i]}</span></div><div class="pm">${on&&S.kind&&S.kind[i]==='bot'?'كمبيوتر · ':''}${S.seen[i]?'<span class="sw">شاف الجيكر</span>':'ما شاف الجيكر'}${on&&S.phase==='pre'&&S.ready&&!S.ready[i]?' · يرتّب':''}</div>${i&&S.laid[i].length?`<div class="lr tiny" title="سيريل">${S.laid[i].map(c=>cardH(c)).join('')}</div>`:''}</div>`).join(''));
   const top=S.disc[S.disc.length-1];
   $('stk').innerHTML=`<div class="cd back"></div><small>${S.stock.length}</small>`;
   $('dsc').innerHTML=top?cardH(top):'<div class="ghost"></div>';
@@ -822,7 +841,7 @@ function publish(){if(mode!=='host'||pubT)return;pubT=setTimeout(()=>{pubT=0;
 },40)}
 function hostInfo(i){
   const ids=a=>a.map(c=>c.id);
-  const g={v:pubV,n:S.n,names:S.names,kind:S.kind,peers:S.peers,totals:S.totals,round:S.round,turn:S.turn,phase:S.phase,tc:S.tc,seen:S.seen,pend:S.pend,ready:S.ready,
+  const g={tl:S.tl||0,tr:S.tEnd?Math.max(0,S.tEnd-Date.now()):null,v:pubV,n:S.n,names:S.names,kind:S.kind,peers:S.peers,totals:S.totals,round:S.round,turn:S.turn,phase:S.phase,tc:S.tc,seen:S.seen,pend:S.pend,ready:S.ready,
     laid:S.laid.map(ids),hc:S.hands.map(h=>h.length),top:S.disc.length?S.disc[S.disc.length-1].id:null,lastBy:S.lastBy,sc:S.stock.length,wc:S.wc&&S.seen[i]?S.wc.id:null,
     log:(S.log||[]).slice(-3),lot:S.lot||'',final:!!S.final,fx:S.lastFx||null,pm:S.pm&&S.pm.to===i?S.pm:{q:S.pm?.q||0},drawn:S.turn===i?S.drawn:null,pick:S.pick,po:S.pick===i?wOpts().length:0,hist:S.hist||[],
     h:S.kind.map((k,j)=>j===i?ids(S.hands[j]):null),name:myName()};
@@ -926,6 +945,7 @@ function joinTable(code){
     else if(!got)fail('صار خطأ بالاتصال. تأكد من الإنترنت وجرب مرة ثانية.')});
 }
 function applyView(g){
+  cEnd=g.tr!=null?Date.now()+g.tr:0;
   const n=g.n,k=g.peers.indexOf(myPeer),R=j=>(k+j)%n,V=r=>(r-k+n)%n,rot=a=>Array.from({length:n},(_,j)=>a[R(j)]);
   const myIds=(g.h&&g.h[k])||[];
   const fresh=!S||S.mode!=='view'||S.round!==g.round;
@@ -977,7 +997,7 @@ function renderMenu(){
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mJoin','الانضمام إلى طاولة')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
-      h=`<h2>إنشاء طاولة</h2>`+msg+NICK()+NSEL()+MB('mMake','إنشاء طاولة','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
+      h=`<h2>إنشاء طاولة</h2>`+msg+NICK()+NSEL()+TSEL()+MB('mMake','إنشاء طاولة','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'lobby':{
       const ready=!!tCode&&hostOk;
       h=`<h2>طاولتك</h2>${ready?`<p class="ml" style="text-align:center">كود الطاولة</p><div class="code" dir="ltr">${esc(tCode)}</div><div class="acts"><button class="btn" id="cpC">انسخ الكود</button><button class="btn" id="cpL">انسخ رابط الدعوة</button></div><p class="ok1">✓ الطاولة جاهزة، ربعك يقدرون يدخلون</p><p class="pm" style="text-align:center">أرسل الكود لربعك، وارجع لهالصفحة وخلها مفتوحة قدامك لين يدخلون. إذا طلعت لتطبيق ثاني أو سكرت الشاشة، الطاولة تختفي لين ترجع.</p>`:`<p class="mmsg">${tCode?'يجهّز الطاولة…':''}${hostRetry?' (يعيد الاتصال)':''}</p>${tCode?`<div class="code dim" dir="ltr">${esc(tCode)}</div>`:''}`}
@@ -995,9 +1015,9 @@ function renderMenu(){
         <p class="ml">ترتيب الورق</p>${SEG('rev',rev?1:0,[[0,'من اليسار'],[1,'من اليمين']])}
         <p class="ml">مستوى الصوت: <span id="volV" dir="ltr">${Math.round(vol*100)}%</span></p><input type="range" id="volIn" class="vol" min="0" max="100" step="5" value="${Math.round(vol*100)}" aria-label="مستوى الصوت">
         <p class="ml">تلوين المتسلسلات والمتشابهات بيدك</p>${SEG('hl',hl?1:0,[[1,'شغال'],[0,'طافي']])}${MB('mCol','تخصيص الألوان')}
-        <p class="ml">سرعة الكمبيوتر</p>${SEG('spd',botSpd,[[1.4,'هادي'],[1,'عادي'],[.55,'سريع']])}
+        <p class="ml">سرعة الكمبيوتر</p>${SEG('spd',botSpd,[[1.4,'بطيء'],[1,'عادي'],[0,'محاكي']])}
         <p class="ml">طريقة العرض</p>${SEG('land',landPref==null?'a':landPref?1:0,[['a','تلقائي'],[0,'طول'],[1,'عرض']])}
-        <p class="ml">خادم الاتصال (اختياري)</p><p class="pm">إذا ما قدرتوا تدخلون طاولات بعض، الصق هني «ICE Servers Array» من حسابك في Metered. يكفي يكون عند اللي ينشئ الطاولة.</p><textarea id="iceIn" dir="ltr" rows="4" spellcheck="false" autocomplete="off" placeholder="[ { &quot;urls&quot;: &quot;turn:...&quot;, ... } ]"></textarea><p class="pm" id="iceSt">${iceX?'✓ خادم الاتصال محفوظ ('+iceX.length+')':'ما في خادم اتصال محفوظ.'}</p>${iceX?MB('iceDel','احذف خادم الاتصال','ghost'):''}`+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
+        <p class="ml">خادم الاتصال</p><p class="pm" id="iceSt">${iceX?'✓ في خادم اتصال محفوظ ('+iceX.length+')':'ما في خادم اتصال محفوظ.'}</p>${iceOpen?`<p class="pm">الصق هني «ICE Servers Array» من حسابك في Metered. يكفي يكون عند اللي ينشئ الطاولة.</p><textarea id="iceIn" dir="ltr" rows="4" spellcheck="false" autocomplete="off" placeholder="[ { &quot;urls&quot;: &quot;turn:...&quot;, ... } ]"></textarea>${iceX?MB('iceDel','احذف خادم الاتصال','ghost'):''}${MB('iceLock','قفل','ghost')}`:`<div class="pwr"><input id="icePw" type="password" autocomplete="off" placeholder="كلمة السر" aria-label="كلمة سر خادم الاتصال"><button class="btn" id="iceOpen">فتح</button></div><p class="pm" id="icePwSt">${iceErr?'كلمة السر غلط.':'عشان تغير أو تحذف خادم الاتصال، اكتب كلمة السر.'}</p>`}`+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'colors':
       h=`<h2>تخصيص الألوان</h2><button class="btn mb${COLS.every(([k])=>COL[k]===DEFC[k])?' on':''}" data-set="cdef:1">افتراضي</button>`+COLS.map(([k,t,ex])=>`<div class="cbox"><h3>${t}</h3><div class="cex">${ex().join('')}</div><div class="sws">${PAL.map(c=>`<button class="sw${COL[k]===c?' on':''}" style="background:${c}" data-set="c${k}:${c}" aria-label="${c}" aria-pressed="${COL[k]===c}"></button>`).join('')}<input type="color" class="swc" data-col="${k}" value="${COL[k]}" aria-label="لون ثاني"></div></div>`).join('')+MB('mSet','الرجوع للإعدادات','ghost');break;
     case 'looks':
@@ -1015,7 +1035,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='codeIn'){const v=normCode(e.target.value);if(v!==e.target.value)e.target.value=v;codeIn=v;return}
   if(e.target.id==='nick'){nick=e.target.value;try{localStorage.setItem('serylNick',nick)}catch(_){}if(mode==='joining')send(hostConn,{t:'name',name:myName()});if(mode==='host')publish()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='codeIn'){e.preventDefault();joinTable(codeIn)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='icePw'){e.preventDefault();tryIce();return}if(e.key==='Enter'&&e.target.id==='codeIn'){e.preventDefault();joinTable(codeIn)}});
 const DEFC={P:'#2fa8ff',R:'#b86cff',S:'#ff8a3d'};let COL={...DEFC};try{const c=JSON.parse(localStorage.getItem('serylCol')||'null');if(c)COL={...DEFC,...c}}catch(_){}
 const PAL=['#2fa8ff','#b86cff','#ff8a3d','#22c55e','#ef4444','#eab308','#ec4899','#14b8a6','#6366f1','#8b5a2b'];
 function applyCol(){const r=document.documentElement.style;for(const k in COL)r.setProperty('--c'+k,COL[k])}
@@ -1071,8 +1091,9 @@ function applySet(k,v){
     case 'cdef':COL={...DEFC};applyCol();try{localStorage.removeItem('serylCol')}catch(_){}break;
     case 'bk':case 'tb':case 'cf':setThm(k,v);break;
     case 'tdef':THM={...DEFT};applyThm();try{localStorage.removeItem('serylThm')}catch(_){}break;
+    case 'tl':tlim=+v||0;try{localStorage.setItem('serylTl',String(tlim))}catch(_){}break;
     case 'hl':hl=v==='1';try{localStorage.setItem('serylHl',hl?'1':'0')}catch(_){}break;
-    case 'spd':botSpd=+v||1;try{localStorage.setItem('serylSpd',String(botSpd))}catch(_){}break;
+    case 'spd':botSpd=+v;if(![1.4,1,0].includes(botSpd))botSpd=1;try{localStorage.setItem('serylSpd',String(botSpd))}catch(_){}break;
     case 'land':landPref=v==='a'?null:v==='1';try{if(landPref==null)localStorage.removeItem('serylLand');else localStorage.setItem('serylLand',landPref?'1':'0')}catch(_){}setLand(landPref??autoLand());break;
   }
   renderMenu();
@@ -1132,7 +1153,9 @@ document.addEventListener('click',e=>{
     case 'mPlayB':showMenu('play');return;
     case 'mJoin':joinErr='';showMenu('join');return;
     case 'mGo':joinTable(codeIn);return;
-    case 'iceDel':iceX=null;try{localStorage.removeItem('serylIce')}catch(_){}renderMenu();return;
+    case 'iceOpen':tryIce();return;
+    case 'iceLock':iceOpen=false;iceErr=false;renderMenu();return;
+    case 'iceDel':if(!iceOpen)return;iceX=null;try{localStorage.removeItem('serylIce')}catch(_){}renderMenu();return;
     case 'cpC':copyTxt(tCode,t);return;
     case 'cpL':copyTxt(joinLink(),t);return;
     case 'mBots':mode='solo';seatsCfg=null;REAL=null;newGame(menuN);showGame();return;
