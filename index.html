@@ -358,6 +358,7 @@ html.standalone #fsB{display:none}html.standalone body{padding:env(safe-area-ins
 #tipOv{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:70}#tipOv[hidden]{display:none}#tipOv p{line-height:1.8}#tipEx .gex .cex{--cw:38px}.tipw{text-align:center;color:#ffb0b0;margin:6px 0 0}.tipck{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-weight:700;cursor:pointer}.tipck input{width:22px;height:22px;accent-color:var(--gold)}
 #bStart:not([hidden]):not(:disabled){animation:rdyPulse 1.2s ease-in-out infinite}@keyframes rdyPulse{0%,100%{box-shadow:0 0 0 0 #f0c24a00,0 3px 8px #0005}50%{box-shadow:0 0 0 4px #fff,0 0 16px 4px #f0c24acc}}
 .onl{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;color:var(--ink);font-weight:700;font-size:15px}.onl i{width:9px;height:9px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px #3ddc8433}
+.onl2{text-align:center;color:var(--ink);font-weight:700;font-size:15px;margin:4px 0 0}
 </style>
 
 
@@ -981,16 +982,18 @@ function checkTurn(){if(turnSt==='wait')return;turnSt='wait';iceLoad.then(()=>{
   try{pc=new RTCPeerConnection({iceServers:iceSite,iceTransportPolicy:'relay'});pc.createDataChannel('t');
     pc.onicecandidate=e=>{if(e.candidate&&/ typ relay/.test(e.candidate.candidate))fin(true);else if(!e.candidate)fin(false)};
     pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>fin(false));setTimeout(()=>fin(false),8000)}catch(_){fin(false)}})}
-let onlineN=0;
+let onlineN=0,onlineG=0,fbMe=null,fbLast=-1;
+function fbStat(force){if(!fbMe)return;const st=screen==='game'&&S&&!S.demo?1:0;if(st===fbLast&&!force)return;fbLast=st;fbMe.set(Math.floor(Date.now()/1000)*10+st).catch(()=>{})}
 function fbParse(t){try{t=String(t);const k=t.indexOf('{',Math.max(0,t.search(/firebaseConfig/)));if(k<0)return null;let d=0,e=-1;for(let x=k;x<t.length;x++){if(t[x]==='{')d++;else if(t[x]==='}'){d--;if(!d){e=x;break}}}if(e<0)return null;
   const j=t.slice(k,e+1).replace(/^\s*\/\/[^\n]*/gm,'').replace(/'([^'\n]*)'/g,'"$1"').replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g,'$1"$2":').replace(/,\s*}/g,'}');const v=JSON.parse(j);return v&&v.databaseURL&&v.apiKey?v:null}catch(_){return null}}
 function loadJs(u){return new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=no;document.head.appendChild(x)})}
 if(location.protocol.startsWith('http'))fetch('firebase.json',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async t=>{const cfg=t&&fbParse(t);if(!cfg)return;
   const V='10.12.2';await loadJs('https://www.gstatic.com/firebasejs/'+V+'/firebase-app-compat.js');await loadJs('https://www.gstatic.com/firebasejs/'+V+'/firebase-database-compat.js');
-  const app=firebase.initializeApp(cfg,'seryl'),db=app.database(),me=db.ref('online/'+myCid());
-  db.ref('.info/connected').on('value',sn=>{if(sn.val()){me.onDisconnect().remove();me.set(firebase.database.ServerValue.TIMESTAMP)}});
-  setInterval(()=>{me.set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{})},120000);
-  db.ref('online').on('value',sn=>{const now=Date.now();let n=0;sn.forEach(c=>{const v=c.val();if(typeof v==='number'&&now-v<10*60000)n++});n=Math.max(1,n);if(n!==onlineN){onlineN=n;if(screen==='main')renderMenu()}});
+  const app=firebase.initializeApp(cfg,'seryl'),db=app.database(),me=db.ref('online/'+myCid());fbMe=me;
+  db.ref('.info/connected').on('value',sn=>{if(sn.val()){me.onDisconnect().remove();fbStat(true)}});
+  setInterval(()=>fbStat(true),120000);
+  db.ref('online').on('value',sn=>{const now=Date.now()/1000;let n=0,g=0;sn.forEach(c=>{const v=c.val();if(typeof v!=='number')return;const enc=v<1e11,ts=enc?Math.floor(v/10):v/1000;if(now-ts<600){n++;if(enc&&v%10===1)g++}});
+    n=Math.max(1,n);if(n!==onlineN||g!==onlineG){onlineN=n;onlineG=g;if(screen==='main')renderMenu()}});
 }).catch(()=>{});
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from({length:5},()=>CODECH[Math.random()*CODECH.length|0]).join('');
@@ -1170,8 +1173,8 @@ let screen='main',menuN=4,menuMsg='',hl=true,landPref=null,exitArm=0,codeIn='';
 try{hl=localStorage.getItem('serylHl')!=='0'}catch(_){}
 try{const v=localStorage.getItem('serylLand');if(v==='1'||v==='0')landPref=v==='1'}catch(_){}
 try{const q=new URLSearchParams(location.search).get('t');if(q)codeIn=normCode(q)}catch(_){}
-function showMenu(s){screen=s;document.body.classList.add('inmenu');renderMenu();scrollTo(0,0)}
-function showGame(){screen='game';document.body.classList.remove('inmenu');menuMsg='';render();scrollTo(0,0)}
+function showMenu(s){screen=s;fbStat();document.body.classList.add('inmenu');renderMenu();scrollTo(0,0)}
+function showGame(){screen='game';fbStat();document.body.classList.remove('inmenu');menuMsg='';render();scrollTo(0,0)}
 const MB=(id,txt,cls='')=>`<button class="btn mb ${cls}" id="${id}">${txt}</button>`;
 const SEG=(key,cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="btn${String(cur)===String(v)?' on':''}" data-set="${key}:${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
 let diff=0,peekK='';try{diff=+localStorage.getItem('serylDf')||0}catch(_){}
@@ -1189,7 +1192,7 @@ function renderMenu(){
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>${onlineN} لاعب متصل الحين</p>`:'')+'<p class="ver" dir="ltr">V 0.85</p>';break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p>`:'')+'<p class="ver" dir="ltr">V 0.87</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}${DSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mJoin','الانضمام إلى طاولة')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
