@@ -1,0 +1,27 @@
+[var myPeerConnection = new RTCPeerConnection({
+  iceServers: [
+    {
+      urls: "stun:stun.relay.metered.ca:80",
+    },
+    {
+      urls: "turn:asia-west.relay.metered.ca:80",
+      username: "5d4dc7a82fb15857943f9951",
+      credential: "w1/p05D3Xt5LRfRw",
+    },
+    {
+      urls: "turn:asia-west.relay.metered.ca:80?transport=tcp",
+      username: "5d4dc7a82fb15857943f9951",
+      credential: "w1/p05D3Xt5LRfRw",
+    },
+    {
+      urls: "turn:asia-west.relay.metered.ca:443",
+      username: "5d4dc7a82fb15857943f9951",
+      credential: "w1/p05D3Xt5LRfRw",
+    },
+    {
+      urls: "turns:asia-west.relay.metered.ca:443?transport=tcp",
+      username: "5d4dc7a82fb15857943f9951",
+      credential: "w1/p05D3Xt5LRfRw",
+    },
+  ],
+});]
