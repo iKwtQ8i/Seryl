@@ -1028,8 +1028,8 @@ if(location.protocol.startsWith('http'))fetch('firebase.json',{cache:'no-store'}
   const app=firebase.initializeApp(cfg,'seryl'),db=app.database(),me=db.ref('online/'+myCid());fbMe=me;fbDb=db;
   db.ref('.info/serverTimeOffset').on('value',sn=>{fbOff=+sn.val()||0});
   db.ref('tables').on('value',sn=>{const now=Date.now()+fbOff,L=[];sn.forEach(c=>{const d=c.val(),t=pubNorm(d&&Object.assign({},d,{t:'pub',code:c.key}));if(t&&now-(+d.ts||0)<75000)L.push(t)});fbTabs=L;fbReady=true;if(screen==='pubs')renderMenu()},()=>{fbReady=false});
-  setInterval(()=>fbPub(true),20000);fbPub(true);
-  db.ref('.info/connected').on('value',sn=>{if(sn.val()){me.onDisconnect().remove();fbStat(true)}});
+  setInterval(()=>fbPub(true),20000);fbPub(true);if(mode==='host')relayHostUp();
+  db.ref('.info/connected').on('value',sn=>{if(sn.val()){me.onDisconnect().remove();fbStat(true);relayMark()}});
   setInterval(()=>fbStat(true),120000);
   db.ref('online').on('value',sn=>{const now=Date.now()/1000;let n=0,g=0,t=0,w=0;sn.forEach(c=>{const v=c.val();if(typeof v!=='number')return;const enc=v<1e11,ts=enc?Math.floor(v/10):v/1000;if(now-ts<600){n++;const q=enc?v%10:0;if(q===1)g++;else if(q===2)w++;else if(q===3)t++}});
     n=Math.max(1,n);if(n!==onlineN||g!==onlineG||t!==onlineT||w!==onlineW){onlineN=n;onlineG=g;onlineT=t;onlineW=w;if(screen==='main')renderMenu()}});
@@ -1037,7 +1037,33 @@ if(location.protocol.startsWith('http'))fetch('firebase.json',{cache:'no-store'}
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from({length:5},()=>CODECH[Math.random()*CODECH.length|0]).join('');
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-function killPeer(){pubDown();setTimeout(fbPub,0);try{peer&&peer.destroy()}catch(_){}peer=null;conns={};hostConn=null}
+function killPeer(){pubDown();relayHostDown();setTimeout(fbPub,0);const hc=hostConn;try{peer&&peer.destroy()}catch(_){}peer=null;conns={};hostConn=null;if(hc&&hc.relay)try{hc.close()}catch(_){}}
+/* firebase relay: used when the direct connection fails */
+class FbConn{constructor(pid,inRef,outRef){this.peer=pid;this.open=false;this.h={};this.inRef=inRef;this.outRef=outRef;this.relay=1}
+  on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this}
+  emit(e,a){(this.h[e]||[]).slice().forEach(f=>{try{f(a)}catch(err){console.error(err)}})}
+  start(){this.open=true;this.inRef.on('child_added',sn=>{let d=null;try{d=JSON.parse(sn.val())}catch(_){}try{this.inRef.child(sn.key).remove()}catch(_){}if(d!=null&&this.open)this.emit('data',d)});this.emit('open')}
+  send(m){if(!this.open)return;try{const r=this.outRef.push(JSON.stringify(m));r&&r.catch&&r.catch(()=>{})}catch(_){}}
+  close(){if(this.dead)return;this.dead=true;const w=this.open;this.open=false;try{this.inRef.off()}catch(_){}try{this.onClose&&this.onClose()}catch(_){}if(w)this.emit('close')}}
+let rlH=null;
+const fbTS=()=>firebase.database.ServerValue.TIMESTAMP;
+function relayMark(){if(!rlH)return;try{const h=fbDb.ref('relay/'+rlH.code+'/_h');h.onDisconnect().remove();h.set(fbTS()).catch(()=>{})}catch(_){}}
+function relayHostUp(){if(!fbDb||mode!=='host'||!tCode)return;if(rlH&&rlH.code===tCode)return;relayHostDown();
+  const code=tCode,root=fbDb.ref('relay/'+code),st={code,root,cs:{}};rlH=st;relayMark();
+  root.on('child_added',sn=>{const rid=sn.key;if(rlH!==st||!rid||rid[0]==='_'||st.cs[rid])return;
+    const c=new FbConn(rid,root.child(rid+'/u'),root.child(rid+'/d'));st.cs[rid]=c;
+    c.onClose=()=>{if(st.cs[rid]===c)delete st.cs[rid];try{root.child(rid).remove()}catch(_){}};
+    c.on('open',()=>{const o=conns[rid];conns[rid]=c;if(o&&o!==c)try{o.close()}catch(_){}});
+    c.on('data',d=>onHostData(c,d));c.on('close',()=>hostConnLost(rid,c));c.start()});
+  root.on('child_removed',sn=>{const c=st.cs[sn.key];if(c)c.close()});
+  if(screen==='lobby')renderMenu()}
+function relayHostDown(){const st=rlH;rlH=null;if(!st)return;try{st.root.off()}catch(_){}for(const k in st.cs){const c=st.cs[k];c.open=false;c.dead=true;try{c.inRef.off()}catch(_){}}try{fbDb.ref('relay/'+st.code+'/_h').onDisconnect().cancel()}catch(_){}try{st.root.remove()}catch(_){}}
+function relayJoin(code,rid){const root=fbDb.ref('relay/'+code),me=root.child(rid),c=new FbConn(PFX+code,me.child('d'),me.child('u'));let aSeen=false,ht=0;
+  c.onClose=()=>{clearTimeout(ht);try{me.child('a').off();root.child('_h').off()}catch(_){}try{me.onDisconnect().cancel()}catch(_){}try{me.remove()}catch(_){}};
+  try{me.onDisconnect().remove();me.child('a').set(fbTS()).catch(()=>{})}catch(_){}
+  me.child('a').on('value',sn=>{if(sn.exists())aSeen=true;else if(aSeen)c.close()});
+  root.child('_h').on('value',sn=>{clearTimeout(ht);if(!sn.exists())ht=setTimeout(()=>c.close(),20000)});
+  return c}
 function send(c,m){try{if(c&&c.open)c.send(m)}catch(_){}}
 function publish(){if(mode!=='host'||pubT)return;pubT=setTimeout(()=>{pubT=0;
   if(lobby){const m={t:'lobby',name:myName(),code:tCode,n:lobby.seats.length,seats:lobby.seats.map((x,i)=>({n:i===0?myName():x.name,p:i===0?myPeer:x.peer||null}))};for(const id in conns)send(conns[id],m);return}
@@ -1110,6 +1136,7 @@ function onHostData(c,d){
 let hostRetry=0,hostOk=false,joinFound=false,hostSlow=false,slowT=0;
 function hostPeerUp(fresh){
   if(mode!=='host')return;
+  relayHostUp();if(!window.Peer)return;
   try{peer&&peer.destroy()}catch(_){}
   const p=new Peer(PFX+tCode,peerOpts());peer=p;hostOk=false;clearTimeout(slowT);slowT=setTimeout(()=>{if(peer===p&&!hostOk&&mode==='host'){hostSlow=true;renderMenu()}},10000);
   p.on('open',id=>{if(peer!==p)return;myPeer=id;hostOk=true;hostRetry=0;hostSlow=false;clearTimeout(slowT);renderMenu()});
@@ -1125,7 +1152,7 @@ function hostPeerUp(fresh){
   });
 }
 const lobbyStarted=()=>!lobby||lobby.seats.some((x,i)=>i>0&&x.k==='peer');
-function hostWake(){if(mode!=='host'||!peer)return;if(peer.destroyed)hostPeerUp(false);else if(peer.disconnected)try{peer.reconnect()}catch(_){}}
+function hostWake(){if(mode==='host')relayHostUp();if(mode!=='host'||!peer)return;if(peer.destroyed)hostPeerUp(false);else if(peer.disconnected)try{peer.reconnect()}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')hostWake()});
 addEventListener('pageshow',hostWake);addEventListener('online',hostWake);
 setInterval(hostWake,5000);
@@ -1149,7 +1176,7 @@ function scanPubs(){clearTimeout(pubTm);if(screen!=='pubs')return;if(!window.Pee
   sp.on('open',()=>{for(let k=1;k<=PUBN;k++){const c=sp.connect(PFX+'PUB'+k,{reliable:true});c.on('data',d=>{add(d);try{c.close()}catch(_){}});c.on('error',()=>{})}});
   setTimeout(()=>{if(scanP!==sp)return;pubScan=false;pubDone=true;pubMan=false;pubList=tmp;try{sp.destroy()}catch(_){}scanP=null;if(screen==='pubs'){renderMenu();pubTm=setTimeout(scanPubs,4000)}},6000)}
 function createTable(n){
-  if(!window.Peer){menuMsg='ما قدرت أحمّل خدمة الاتصال. تأكد من الإنترنت وجرب مرة ثانية.';showMenu('create');return}
+  if(!window.Peer&&!fbDb){menuMsg='ما قدرت أحمّل خدمة الاتصال. تأكد من الإنترنت وجرب مرة ثانية.';showMenu('create');return}
   killPeer();tCode=newCode();mode='host';hostRetry=0;lobPub=!!pubOn;lobby={seats:[{k:'me',name:myName()}].concat(Array.from({length:n-1},(_,i)=>botSeat(i+1)))};
   showMenu('lobby');hostPeerUp(true);pubDown();setTimeout(pubUp,600);
 }
@@ -1157,18 +1184,24 @@ function createTable(n){
 function joinTable(code,spec){specMode=!!spec;
   code=normCode(code);joinErr='';try{localStorage.setItem('serylLastCode',code)}catch(_){}
   if(code.length<5){joinErr='الكود لازم يكون 5 حروف وأرقام.';renderMenu();return}
-  if(!window.Peer){joinErr='ما قدرت أحمّل خدمة الاتصال. تأكد من الإنترنت وجرب مرة ثانية.';renderMenu();return}
+  if(!window.Peer&&!fbDb){joinErr='ما قدرت أحمّل خدمة الاتصال. تأكد من الإنترنت وجرب مرة ثانية.';renderMenu();return}
   killPeer();joinFound=false;mode='joining';tCode=code;lobbyView=null;hostNm='';lastV=-1;lastFxQ=0;lastPmQ=0;clearTimeout(timer);
   showMenu('wait');
-  const p=new Peer(peerOpts());peer=p;let tries=0,got=false,found=false,ft=null;
+  const p=window.Peer?new Peer(peerOpts()):{on(){},connect(){return null},destroy(){},dummy:1};peer=p;let tries=0,got=false,found=false,ft=null,rl=null;
   const fail=t=>{if(peer!==p)return;clearTimeout(to);killPeer();mode='solo';joinErr=t;showMenu('join')};
   const NF='ما لقيت الطاولة. تأكد من الكود، وإن صاحب الطاولة فاتح صفحة الطاولة قدامه (مو طالع لتطبيق ثاني ولا مسكر الشاشة)، وجرب مرة ثانية.';
   const NC='لقيت الطاولة، بس الاتصال بين جوالاتكم ما ضبط. هذا يصير بسبب الشبكة، مو بسبب الكود. الحل تضيفون «خادم الاتصال» من الإعدادات.';
   const to=setTimeout(()=>{if(mode==='joining'&&!got)fail(found?NC:NF)},25000);
+  const goRelay=()=>{if(rl||got||peer!==p||mode!=='joining'||!fbDb)return;
+    fbDb.ref('relay/'+code+'/_h').once('value').then(sn=>{if(rl||got||peer!==p||mode!=='joining'||!sn.exists())return;
+      if(!myPeer||p.dummy||!p.open)myPeer='f'+Math.random().toString(36).slice(2,12);
+      found=true;joinFound=true;myPeer=myPeer.replace(/[^A-Za-z0-9_-]/g,'_');rl=relayJoin(code,myPeer);wire(rl);rl.start();if(screen==='wait')renderMenu()}).catch(()=>{})};
+  setTimeout(goRelay,p.dummy?0:6000);setTimeout(goRelay,12000);
   const tryConn=()=>{
-    if(peer!==p||mode!=='joining')return;
-    const c=p.connect(PFX+code,{reliable:true});hostConn=c;clearTimeout(ft);ft=setTimeout(()=>{if(peer===p&&!got){found=true;joinFound=true;if(screen==='wait')renderMenu()}},5000);
-    c.on('open',()=>{got=true;send(c,{t:'hello',name:myName(),cid:myCid(),spec:specMode?1:0})});
+    if(peer!==p||mode!=='joining'||rl)return;
+    const c=p.connect(PFX+code,{reliable:true});hostConn=c;clearTimeout(ft);ft=setTimeout(()=>{if(peer===p&&!got){found=true;joinFound=true;if(screen==='wait')renderMenu();goRelay()}},5000);wire(c)};
+  const wire=c=>{hostConn=c;
+    c.on('open',()=>{if(peer!==p||hostConn!==c){try{c.close()}catch(_){}return}got=true;send(c,{t:'hello',name:myName(),cid:myCid(),spec:specMode?1:0})});
     c.on('data',d=>{if(peer!==p||!d||typeof d!=='object')return;
       if(d.t==='full'){fail(d.why==='nospec'?'ما تقدر تشاهد هالطاولة الحين.':d.why==='started'?'الطاولة بدت اللعب، وما فيها مكان لك. إذا كنت فيها وطلعت، ادخل بنفس الجهاز أو بنفس الاسم.':'الطاولة مليانة.');return}
       if(d.t==='lobby'){clearTimeout(to);lobbyView=d;hostNm=clean(d.name);if(screen==='wait')renderMenu();return}
@@ -1178,12 +1211,13 @@ function joinTable(code,spec){specMode=!!spec;
     });
     c.on('close',()=>{if(peer!==p||hostConn!==c)return;if(mode==='client'||(mode==='joining'&&got))leaveOnline('المضيف طلع من الطاولة.')});
   };
-  p.on('open',id=>{if(peer!==p)return;myPeer=id;tryConn()});
+  p.on('open',id=>{if(peer!==p||rl)return;myPeer=id;tryConn()});
   p.on('disconnected',()=>{if(peer===p&&!p.destroyed)setTimeout(()=>{if(peer===p&&p.disconnected)try{p.reconnect()}catch(_){}},500)});
   p.on('error',e=>{if(peer!==p)return;const ty=e&&e.type;
-    if(ty==='peer-unavailable'){clearTimeout(ft);found=false;if(!got&&tries<6&&mode==='joining'){tries++;if(screen==='wait')renderMenu();setTimeout(tryConn,2500);return}if(!got)fail(NF);return}
-    if(mode==='client'){if(ty==='network'||ty==='disconnected'||ty==='socket-closed'||ty==='socket-error')return;leaveOnline('انقطع الاتصال بالطاولة.')}
-    else if(!got)fail('صار خطأ بالاتصال. تأكد من الإنترنت وجرب مرة ثانية.')});
+    if(rl)return;
+    if(ty==='peer-unavailable'){clearTimeout(ft);found=false;goRelay();if(!got&&tries<6&&mode==='joining'){tries++;if(screen==='wait')renderMenu();setTimeout(tryConn,2500);return}if(!got)setTimeout(()=>{if(!rl&&!got&&peer===p)fail(NF)},3000);return}
+    if(mode==='client'){if(ty==='network'||ty==='disconnected'||ty==='socket-closed'||ty==='socket-error')return;if(hostConn&&hostConn.relay)return;leaveOnline('انقطع الاتصال بالطاولة.')}
+    else if(!got){goRelay();setTimeout(()=>{if(!rl&&!got&&peer===p)fail('صار خطأ بالاتصال. تأكد من الإنترنت وجرب مرة ثانية.')},fbDb?4000:0)}});
 }
 function applyView(g){
   if(S&&S.mode==='view'&&(g.deal||0)<(S.deal||0))tipK='';
@@ -1240,13 +1274,13 @@ function renderMenu(){fbStat();fbPub();
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mPubsM','الطاولات')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.92</p>';break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mPubsM','الطاولات')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.93</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}${DSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
       h=`<h2>إنشاء طاولة</h2>`+msg+NICK()+NSEL()+DSEL()+TSEL()+MB('mMakeP','إنشاء طاولة (عامة)','pri')+MB('mMakeS','إنشاء طاولة (خاصة)','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'lobby':{
-      const ready=!!tCode&&hostOk;
+      const ready=!!tCode&&(hostOk||!!rlH);
       h=`<h2>طاولتك</h2>${ready&&lobPub?`<p class="ok1">✓ طاولتك عامة وجاهزة</p><p class="pm" style="text-align:center">تطلع الحين بقائمة «الطاولات العامة»، وأي أحد يقدر يدخلها من هناك. خل هالصفحة مفتوحة قدامك لين يدخلون. إذا طلعت لتطبيق ثاني أو سكرت الشاشة، الطاولة تختفي لين ترجع.</p>`:ready?`<p class="ml" style="text-align:center">كود الطاولة</p><div class="code" dir="ltr">${esc(tCode)}</div><div class="acts"><button class="btn" id="cpC">انسخ الكود</button><button class="btn" id="cpL">انسخ رابط الدعوة</button></div><p class="ok1">✓ الطاولة جاهزة، ربعك يقدرون يدخلون</p><p class="pm" style="text-align:center">أرسل الكود لربعك، وارجع لهالصفحة وخلها مفتوحة قدامك لين يدخلون. إذا طلعت لتطبيق ثاني أو سكرت الشاشة، الطاولة تختفي لين ترجع.</p>`:`<p class="mmsg">${tCode?(hostSlow?'الاتصال بخادم الربط طوّل. تأكد من الإنترنت، أو اضغط «جرب مرة ثانية».':'يجهّز الطاولة…'):''}${hostRetry&&!hostSlow?' (يعيد الاتصال)':''}</p>${hostSlow?MB('hostAgain','جرب مرة ثانية','pri'):''}${tCode&&!lobPub?`<div class="code dim" dir="ltr">${esc(tCode)}</div>`:''}`}
         <ol class="sl">${lobby.seats.map((x,i)=>`<li>${i===0?esc(myName())+' (أنت)':x.k==='peer'?'<b>'+esc(x.name)+'</b>':'كمبيوتر: '+esc(x.name)}</li>`).join('')}</ol>`+(ready?MB('goT','ابدأ اللعب','pri'):'')+MB('xT','إلغاء الطاولة','ghost');break}
     case 'join':
