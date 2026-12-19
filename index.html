@@ -747,7 +747,7 @@ function bot2(){
   if(canHand())for(const d of uniq(h))if(canWin(minus(h,[d]),isW,0,0)){endRound(i,d);return}
   let bd=null,bv=1e9;
   for(const d of uniq(h)){
-    if(isW(d))continue;if(S.botTook&&d.id===S.botC)continue;
+    if(isW(d)||d.r===0)continue;if(S.botTook&&d.id===S.botC)continue;
     const rest=minus(h,[d]),wt=S.tc>S.n*6?3:1,v=Math.floor(deadScore(rest,isW)/1000)*1000+cardPot(d,rest,isW)*30-pts(d)*wt;if(v<bv){bv=v;bd=d}
   }
   bd=bd||h[h.length-1];
@@ -1230,7 +1230,7 @@ function renderMenu(){fbStat();
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mPubsM','الطاولات')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.90</p>';break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mPubsM','الطاولات')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.91</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}${DSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
@@ -1443,7 +1443,7 @@ document.addEventListener('click',e=>{
   switch(t.id){
     case 'stk':if(myDraw){if(cl)sendAct('draw');else actDraw(0)}break;
     case 'dsc':if(myDraw){
-      if(cl){const top=S.disc[0];if(!S.seen[0]&&top&&!pureWith(S.hands[0],top)){localMsg='ما تقدر تاخذ من الأرض قبل لا تشوف الجيكر، إلا إذا الورقة تكمل لك سيريل.';render()}else sendAct('take')}
+      if(cl){const top=S.disc[S.disc.length-1];if(!S.seen[0]&&top&&!pureWith(S.hands[0],top)){localMsg='ما تقدر تاخذ من الأرض قبل لا تشوف الجيكر، إلا إذا الورقة تكمل لك سيريل.';render()}else sendAct('take')}
       else actTake(0)}break;
     case 'bStart':if(cl)sendAct('ready');else actReady(0);break;
     case 'bLay':{const sc=selCards(),cs=isPure(sc)?sc:findPure(S.hands[0]);if(cs&&isPure(cs)){if(cl)sendAct('lay',cs.map(c=>c.id));else actLay(0,cs.map(c=>c.id))}break}
