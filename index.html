@@ -918,7 +918,8 @@ const PFX='seryl-kw-';
 const iceX=null;try{localStorage.removeItem('serylIce')}catch(_){}
 let iceSite=null;
 const peerOpts=()=>{const x=iceX||iceSite;return x?{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}].concat(x)}}:{}};
-function parseIce(t){try{t=String(t).trim();if(!t)return[];const m=t.match(/\[[\s\S]*\]/);let j=(m?m[0]:t).replace(/[\u201c\u201d]/g,'"').replace(/'([^'\n]*)'/g,'"$1"').replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g,'$1"$2":').replace(/,\s*([}\]])/g,'$1');const v=JSON.parse(j);const a=(Array.isArray(v)?v:[v]).filter(x=>x&&(typeof x.urls==='string'||Array.isArray(x.urls))).map(x=>({urls:x.urls,username:typeof x.username==='string'?x.username:undefined,credential:typeof x.credential==='string'?x.credential:undefined}));return a.length?a:null}catch(_){return null}}
+function iceSlice(t){const k=t.search(/iceServers\s*:?/);if(k<0)return null;const st=t.indexOf('[',k);if(st<0)return null;let d=0;for(let x=st;x<t.length;x++){const ch=t[x];if(ch==='[')d++;else if(ch===']'){d--;if(!d)return t.slice(st,x+1)}}return null}
+function parseIce(t){try{t=String(t).trim();if(!t)return[];const sl=iceSlice(t);const m=sl?null:t.match(/\[[\s\S]*\]/);let j=(sl||(m?m[0]:t)).replace(/[\u201c\u201d]/g,'"').replace(/'([^'\n]*)'/g,'"$1"').replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g,'$1"$2":').replace(/,\s*([}\]])/g,'$1');const v=JSON.parse(j);const a=(Array.isArray(v)?v:[v]).filter(x=>x&&(typeof x.urls==='string'||Array.isArray(x.urls))).map(x=>({urls:x.urls,username:typeof x.username==='string'?x.username:undefined,credential:typeof x.credential==='string'?x.credential:undefined}));return a.length?a:null}catch(_){return null}}
 let turnSt='',iceLoad=location.protocol.startsWith('http')?fetch('ice.json',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const v=t?parseIce(t):null;if(Array.isArray(v)&&v.length)iceSite=v}).catch(()=>{}):Promise.resolve();
 function checkTurn(){if(turnSt==='wait')return;turnSt='wait';iceLoad.then(()=>{
   if(!iceSite){turnSt='none';if(screen==='settings')renderMenu();return}
@@ -1106,7 +1107,7 @@ function renderMenu(){
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+'<p class="ver" dir="ltr">V 0.72</p>';break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+'<p class="ver" dir="ltr">V 0.73</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}${DSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mJoin','الانضمام إلى طاولة')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
