@@ -762,6 +762,9 @@ function snd(type){
       noise(a,t,.13,x=>Math.min(1,x*10)*(1-x)**2.5,'lowpass',1900,.5,.3);
       noise(a,t+.075,.07,x=>Math.min(1,x*20)*(1-x)**3,'lowpass',420,.6,.35);
     }else if(type==='draw'){noise(a,t,.2,x=>Math.sin(Math.PI*x)**2*(1-x),'lowpass',1300,.4,.3);noise(a,t+.01,.12,x=>Math.sin(Math.PI*x)**2,'bandpass',700,.7,.12)}
+    else if(type==='ui1'||type==='ui2'){const o=a.createOscillator(),g=a.createGain();o.type='sine';
+      if(type==='ui2'){o.frequency.setValueAtTime(1200,t);o.frequency.setTargetAtTime(300,t,.04)}else{o.frequency.setValueAtTime(350,t);o.frequency.setTargetAtTime(1050,t,.033)}
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.24,t+.004);g.gain.setTargetAtTime(0,t+.004,.022);o.connect(g);g.connect(MG||a.destination);o.start(t);o.stop(t+.15)}
     else if(type==='turn'){[[659.25,0],[880,.12]].forEach(([fq,d])=>{const o=a.createOscillator(),g=a.createGain(),st=t+d;o.type='sine';o.frequency.value=fq;o.connect(g);g.connect(MG||a.destination);g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.13,st+.02);g.gain.exponentialRampToValueAtTime(.001,st+.35);o.start(st);o.stop(st+.4)})}
     else if(type==='hand'){
       [[523.25,0],[659.25,.13],[783.99,.26],[1046.5,.39]].forEach(([fq,d],k)=>{
@@ -1248,6 +1251,10 @@ function renderMenu(){
   b.innerHTML=h;
 }
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.col){setCol(e.target.dataset.col,e.target.value);e.target.blur();renderMenu();return}if(e.target.id==='volIn'&&!muted){ac();setTimeout(()=>snd('draw'),40)}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||b.disabled)return;
+  const tx=(b.textContent||'').trim(),back=/رجوع|الرجوع/.test(tx)||['bExit','xT','lvW','mPubsB','mPlayB'].includes(b.id);
+  const inMenu=!!b.closest('#mBody');if(!back&&!inMenu)return;if(!back&&!b.classList.contains('mb')&&!b.dataset.pjoin&&!b.dataset.pwatch&&!b.dataset.join)return;
+  try{ac();if(AC&&AC.state!=='running')AC.resume().then(()=>snd(back?'ui2':'ui1')).catch(()=>{});else snd(back?'ui2':'ui1')}catch(_){}},true);
 document.addEventListener('input',e=>{
   if(e.target.id==='volIn'){setVol(+e.target.value/100);const l=$('volV');if(l)l.textContent=Math.round(vol*100)+'%';return}
   const bm=/^bn([1-4])$/.exec(e.target.id);
