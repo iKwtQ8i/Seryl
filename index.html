@@ -744,7 +744,7 @@ function bot2(){
   const i=S.turn;if(!(ctl(i)||S.auto===i)||S.phase!=='discard')return;
   if(S.pick!=null||S.wShow){clearTimeout(timer);timer=setTimeout(bot2,600);return}
   const isW=wildFn(S.seen[i],S.wr),h=S.hands[i];
-  if(canHand())for(const d of uniq(h))if(canWin(minus(h,[d]),isW,0,0)){endRound(i,d);return}
+  if(canHand())for(const d of uniq(h))if(d.r!==0&&canWin(minus(h,[d]),isW,0,0)){endRound(i,d);return}
   let bd=null,bv=1e9;
   for(const d of uniq(h)){
     if(isW(d)||d.r===0)continue;if(S.botTook&&d.id===S.botC)continue;
@@ -1013,6 +1013,11 @@ function checkTurn(){if(turnSt==='wait')return;turnSt='wait';iceLoad.then(()=>{
   try{pc=new RTCPeerConnection({iceServers:iceSite,iceTransportPolicy:'relay'});pc.createDataChannel('t');
     pc.onicecandidate=e=>{if(e.candidate&&/ typ relay/.test(e.candidate.candidate))fin(true);else if(!e.candidate)fin(false)};
     pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>fin(false));setTimeout(()=>fin(false),8000)}catch(_){fin(false)}})}
+let fbDb=null,fbOff=0,fbTabs=[],fbReady=false,fbPubK='',fbPubC='';
+function fbPub(force){if(!fbDb)return;const on=mode==='host'&&lobPub&&!!tCode;
+  if(fbPubC&&(!on||fbPubC!==tCode)){try{fbDb.ref('tables/'+fbPubC).remove()}catch(_){}fbPubC='';fbPubK=''}
+  if(!on)return;const d=pubInfo();if(!d.open&&!d.play)return;const v={name:String(d.name||'').slice(0,30),n:d.n|0,pl:d.pl|0,hard:d.hard|0,tl:d.tl|0,open:d.open?1:0,play:d.play?1:0,round:d.round|0,specs:d.specs|0};const k=JSON.stringify(v);if(k===fbPubK&&!force)return;fbPubK=k;
+  try{const r=fbDb.ref('tables/'+tCode);if(fbPubC!==tCode){r.onDisconnect().remove();fbPubC=tCode}v.ts=firebase.database.ServerValue.TIMESTAMP;r.set(v).catch(()=>{})}catch(_){}}
 let onlineN=0,onlineG=0,onlineT=0,onlineW=0,fbMe=null,fbLast=-1;
 function fbStat(force){if(!fbMe)return;const st=screen==='game'&&S&&!S.demo?(specMode?2:1):(screen==='lobby'&&mode==='host'&&lobby&&lobPub&&lobby.seats.some(x=>x.k==='bot')?3:0);if(st===fbLast&&!force)return;fbLast=st;fbMe.set(Math.floor(Date.now()/1000)*10+st).catch(()=>{})}
 function fbParse(t){try{t=String(t);const k=t.indexOf('{',Math.max(0,t.search(/firebaseConfig/)));if(k<0)return null;let d=0,e=-1;for(let x=k;x<t.length;x++){if(t[x]==='{')d++;else if(t[x]==='}'){d--;if(!d){e=x;break}}}if(e<0)return null;
@@ -1020,7 +1025,10 @@ function fbParse(t){try{t=String(t);const k=t.indexOf('{',Math.max(0,t.search(/f
 function loadJs(u){return new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=no;document.head.appendChild(x)})}
 if(location.protocol.startsWith('http'))fetch('firebase.json',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async t=>{const cfg=t&&fbParse(t);if(!cfg)return;
   const V='10.12.2';await loadJs('https://www.gstatic.com/firebasejs/'+V+'/firebase-app-compat.js');await loadJs('https://www.gstatic.com/firebasejs/'+V+'/firebase-database-compat.js');
-  const app=firebase.initializeApp(cfg,'seryl'),db=app.database(),me=db.ref('online/'+myCid());fbMe=me;
+  const app=firebase.initializeApp(cfg,'seryl'),db=app.database(),me=db.ref('online/'+myCid());fbMe=me;fbDb=db;
+  db.ref('.info/serverTimeOffset').on('value',sn=>{fbOff=+sn.val()||0});
+  db.ref('tables').on('value',sn=>{const now=Date.now()+fbOff,L=[];sn.forEach(c=>{const d=c.val(),t=pubNorm(d&&Object.assign({},d,{t:'pub',code:c.key}));if(t&&now-(+d.ts||0)<75000)L.push(t)});fbTabs=L;fbReady=true;if(screen==='pubs')renderMenu()},()=>{fbReady=false});
+  setInterval(()=>fbPub(true),20000);fbPub(true);
   db.ref('.info/connected').on('value',sn=>{if(sn.val()){me.onDisconnect().remove();fbStat(true)}});
   setInterval(()=>fbStat(true),120000);
   db.ref('online').on('value',sn=>{const now=Date.now()/1000;let n=0,g=0,t=0,w=0;sn.forEach(c=>{const v=c.val();if(typeof v!=='number')return;const enc=v<1e11,ts=enc?Math.floor(v/10):v/1000;if(now-ts<600){n++;const q=enc?v%10:0;if(q===1)g++;else if(q===2)w++;else if(q===3)t++}});
@@ -1029,7 +1037,7 @@ if(location.protocol.startsWith('http'))fetch('firebase.json',{cache:'no-store'}
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from({length:5},()=>CODECH[Math.random()*CODECH.length|0]).join('');
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-function killPeer(){pubDown();try{peer&&peer.destroy()}catch(_){}peer=null;conns={};hostConn=null}
+function killPeer(){pubDown();setTimeout(fbPub,0);try{peer&&peer.destroy()}catch(_){}peer=null;conns={};hostConn=null}
 function send(c,m){try{if(c&&c.open)c.send(m)}catch(_){}}
 function publish(){if(mode!=='host'||pubT)return;pubT=setTimeout(()=>{pubT=0;
   if(lobby){const m={t:'lobby',name:myName(),code:tCode,n:lobby.seats.length,seats:lobby.seats.map((x,i)=>({n:i===0?myName():x.name,p:i===0?myPeer:x.peer||null}))};for(const id in conns)send(conns[id],m);return}
@@ -1132,9 +1140,11 @@ function pubUp(){if(!lobPub||mode!=='host'||!lobby||pubPeer||!window.Peer)return
     p.on('disconnected',()=>{if(pubPeer===p)try{p.reconnect()}catch(_){}});
     p.on('connection',c=>{c.on('open',()=>{send(c,pubInfo());setTimeout(()=>{try{c.close()}catch(_){}},3000)})})};go()}
 let pubTm=0,pubDone=false,pubMan=false;
+function pubNorm(d){return d&&(d.t==='pub')&&(d.open||d.play)&&typeof d.code==='string'&&/^[A-Z0-9]{5}$/.test(d.code)?{code:d.code,name:clean(d.name),n:d.n|0,pl:d.pl|0,hard:!!d.hard,tl:d.tl|0,play:!!d.play&&!d.open,round:d.round|0,specs:d.specs|0}:null}
+function pubAll(){const L=fbTabs.slice();for(const t of pubList)if(!L.some(x=>x.code===t.code))L.push(t);return L.filter(t=>t.code!==tCode||mode!=='host')}
 function scanPubs(){clearTimeout(pubTm);if(screen!=='pubs')return;if(!window.Peer){pubList=[];pubScan=false;pubDone=true;pubMan=false;renderMenu();return}try{scanP&&scanP.destroy()}catch(_){}
   const first=!pubDone,tmp=[];pubScan=true;if(first){pubList=[];}renderMenu();
-  const add=d=>{if(d&&d.t==='pub'&&(d.open||d.play)&&typeof d.code==='string'&&/^[A-Z0-9]{5}$/.test(d.code)&&!tmp.some(x=>x.code===d.code)){tmp.push({code:d.code,name:clean(d.name),n:d.n|0,pl:d.pl|0,hard:!!d.hard,tl:d.tl|0,play:!!d.play&&!d.open,round:d.round|0,specs:d.specs|0});if(first){pubList=tmp.slice();if(screen==='pubs')renderMenu()}}};
+  const add=d=>{const t=pubNorm(d);if(t&&!tmp.some(x=>x.code===t.code)){tmp.push(t);if(first){pubList=tmp.slice();if(screen==='pubs')renderMenu()}}};
   const sp=new Peer(peerOpts());scanP=sp;sp.on('error',()=>{});
   sp.on('open',()=>{for(let k=1;k<=PUBN;k++){const c=sp.connect(PFX+'PUB'+k,{reliable:true});c.on('data',d=>{add(d);try{c.close()}catch(_){}});c.on('error',()=>{})}});
   setTimeout(()=>{if(scanP!==sp)return;pubScan=false;pubDone=true;pubMan=false;pubList=tmp;try{sp.destroy()}catch(_){}scanP=null;if(screen==='pubs'){renderMenu();pubTm=setTimeout(scanPubs,4000)}},6000)}
@@ -1210,7 +1220,7 @@ let screen='main',menuN=4,menuMsg='',hl=true,landPref=null,exitArm=0,codeIn='';
 try{hl=localStorage.getItem('serylHl')!=='0'}catch(_){}
 try{const v=localStorage.getItem('serylLand');if(v==='1'||v==='0')landPref=v==='1'}catch(_){}
 try{const q=new URLSearchParams(location.search).get('t');if(q)codeIn=normCode(q)}catch(_){}
-function showMenu(s){screen=s;fbStat();document.body.classList.add('inmenu');renderMenu();scrollTo(0,0)}
+function showMenu(s){screen=s;['ov','tipOv','emoBar'].forEach(k=>{const e=$(k);if(e)e.hidden=true});fbStat();document.body.classList.add('inmenu');renderMenu();scrollTo(0,0)}
 function showGame(){screen='game';fbStat();document.body.classList.remove('inmenu');menuMsg='';render();scrollTo(0,0)}
 const MB=(id,txt,cls='')=>`<button class="btn mb ${cls}" id="${id}">${txt}</button>`;
 const SEG=(key,cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="btn${String(cur)===String(v)?' on':''}" data-set="${key}:${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
@@ -1220,8 +1230,8 @@ const DSEL=()=>`<p class="ml">مستوى اللعب</p>${SEG('df',diff,[[0,'سه
 const NSEL=()=>`<p class="ml">عدد اللاعبين</p>${SEG('n',menuN,[[4,'4 لاعبين'],[5,'5 لاعبين']])}`;
 const NICK=()=>`<label class="nk">اسمك <input id="nick" maxlength="14" value="${esc(nick)}" placeholder="لاعب" autocomplete="off"></label>`;
 const joinLink=()=>{try{const u=new URL(location.href);u.search='?t='+tCode;u.hash='';return u.toString()}catch(_){return ''}};
-function pubListH(){return (pubList.length&&pubDone?`<p class="pm" style="text-align:center">${pubList.length} طاولة · ${pubList.filter(t=>!t.play).reduce((a,t)=>a+t.pl,0)} لاعب ينتظرون</p>`:'')+(pubList.length?pubList.map(t=>`<div class="tb"><span><b>${esc(t.name)}</b> · ${t.play?'اللعب شغال (الجولة '+t.round+')':t.pl+'/'+t.n} · ${t.hard?'صعب':'سهل'}${t.tl?' · '+t.tl+' ث':''}${t.specs?' · '+t.specs+' يشاهدون':''}</span>${t.play?`<button class="btn" data-pwatch="${esc(t.code)}">شاهد</button>`:`<button class="btn pri" data-pjoin="${esc(t.code)}">انضم</button>`}</div>`).join(''):'')+(!pubDone?'<p class="pm" style="text-align:center">يدور على الطاولات…</p>':pubList.length?'':'<p class="mmsg">لا يوجد طاولات.</p>')+'<p class="pm" style="text-align:center">القائمة تتحدث بروحها</p>'+(pubMan?'<button class="btn mb" id="mPubR" disabled>يحدّث…</button>':MB('mPubR','حدّث الحين'))}
-function renderMenu(){fbStat();
+function pubListH(){const pubList=pubAll(),pD=pubDone||fbReady;return (pubList.length&&pD?`<p class="pm" style="text-align:center">${pubList.length} طاولة · ${pubList.filter(t=>!t.play).reduce((a,t)=>a+t.pl,0)} لاعب ينتظرون</p>`:'')+(pubList.length?pubList.map(t=>`<div class="tb"><span><b>${esc(t.name)}</b> · ${t.play?'اللعب شغال (الجولة '+t.round+')':t.pl+'/'+t.n} · ${t.hard?'صعب':'سهل'}${t.tl?' · '+t.tl+' ث':''}${t.specs?' · '+t.specs+' يشاهدون':''}</span>${t.play?`<button class="btn" data-pwatch="${esc(t.code)}">شاهد</button>`:`<button class="btn pri" data-pjoin="${esc(t.code)}">انضم</button>`}</div>`).join(''):'')+(!pD?'<p class="pm" style="text-align:center">يدور على الطاولات…</p>':pubList.length?'':'<p class="mmsg">لا يوجد طاولات.</p>')+'<p class="pm" style="text-align:center">القائمة تتحدث بروحها</p>'+(pubMan?'<button class="btn mb" id="mPubR" disabled>يحدّث…</button>':MB('mPubR','حدّث الحين'))}
+function renderMenu(){fbStat();fbPub();
   if(screen==='game')return;
   const b=$('mBody'),ae=document.activeElement;
   if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&b.contains(ae)){if(screen==='pubs'&&$('pubL'))$('pubL').innerHTML=pubListH();return}
@@ -1230,7 +1240,7 @@ function renderMenu(){fbStat();
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mPubsM','الطاولات')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.91</p>';break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mPubsM','الطاولات')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.92</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}${DSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
