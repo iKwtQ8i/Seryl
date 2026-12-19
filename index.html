@@ -983,7 +983,7 @@ function checkTurn(){if(turnSt==='wait')return;turnSt='wait';iceLoad.then(()=>{
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from({length:5},()=>CODECH[Math.random()*CODECH.length|0]).join('');
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-function killPeer(){try{peer&&peer.destroy()}catch(_){}peer=null;conns={};hostConn=null}
+function killPeer(){pubDown();try{peer&&peer.destroy()}catch(_){}peer=null;conns={};hostConn=null}
 function send(c,m){try{if(c&&c.open)c.send(m)}catch(_){}}
 function publish(){if(mode!=='host'||pubT)return;pubT=setTimeout(()=>{pubT=0;
   if(lobby){const m={t:'lobby',name:myName(),code:tCode,n:lobby.seats.length,seats:lobby.seats.map((x,i)=>({n:i===0?myName():x.name,p:i===0?myPeer:x.peer||null}))};for(const id in conns)send(conns[id],m);return}
@@ -1072,10 +1072,24 @@ function hostWake(){if(mode!=='host'||!peer)return;if(peer.destroyed)hostPeerUp(
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')hostWake()});
 addEventListener('pageshow',hostWake);addEventListener('online',hostWake);
 setInterval(hostWake,5000);
+let pubOn=0,pubPeer=null,pubTry=0,scanP=null,pubList=[],pubScan=false;try{pubOn=+localStorage.getItem('serylPub')||0}catch(_){}
+const PUBN=12;
+function pubInfo(){return{t:'pub',open:!!lobby&&mode==='host',name:myName(),code:tCode,n:lobby?lobby.seats.length:0,pl:lobby?1+lobby.seats.filter(x=>x.k==='peer').length:0,hard:diff?1:0,tl:tlim|0}}
+function pubDown(){try{pubPeer&&pubPeer.destroy()}catch(_){}pubPeer=null;pubTry++}
+function pubUp(){if(!pubOn||mode!=='host'||!lobby||pubPeer||!window.Peer)return;const my=++pubTry;let k=1;
+  const go=()=>{if(my!==pubTry||!lobby||mode!=='host')return;if(k>PUBN)return;const p=new Peer(PFX+'PUB'+k,peerOpts());
+    p.on('open',()=>{if(my!==pubTry){try{p.destroy()}catch(_){}return}pubPeer=p});
+    p.on('error',e=>{if(pubPeer===p)return;try{p.destroy()}catch(_){}if(e&&e.type==='unavailable-id'){k++;go()}});
+    p.on('disconnected',()=>{if(pubPeer===p)try{p.reconnect()}catch(_){}});
+    p.on('connection',c=>{c.on('open',()=>{send(c,pubInfo());setTimeout(()=>{try{c.close()}catch(_){}},3000)})})};go()}
+function scanPubs(){if(!window.Peer){pubList=[];pubScan=false;renderMenu();return}try{scanP&&scanP.destroy()}catch(_){}pubList=[];pubScan=true;renderMenu();
+  const sp=new Peer(peerOpts());scanP=sp;sp.on('error',()=>{});
+  sp.on('open',()=>{for(let k=1;k<=PUBN;k++){const c=sp.connect(PFX+'PUB'+k,{reliable:true});c.on('data',d=>{if(d&&d.t==='pub'&&d.open&&typeof d.code==='string'&&/^[A-Z0-9]{5}$/.test(d.code)&&!pubList.some(x=>x.code===d.code)){pubList.push({code:d.code,name:clean(d.name),n:d.n|0,pl:d.pl|0,hard:!!d.hard,tl:d.tl|0});if(screen==='pubs')renderMenu()}try{c.close()}catch(_){}});c.on('error',()=>{})}});
+  setTimeout(()=>{if(scanP!==sp)return;pubScan=false;try{sp.destroy()}catch(_){}scanP=null;if(screen==='pubs')renderMenu()},7000)}
 function createTable(n){
   if(!window.Peer){menuMsg='ما قدرت أحمّل خدمة الاتصال. تأكد من الإنترنت وجرب مرة ثانية.';showMenu('create');return}
   killPeer();tCode=newCode();mode='host';hostRetry=0;lobby={seats:[{k:'me',name:myName()}].concat(Array.from({length:n-1},(_,i)=>botSeat(i+1)))};
-  showMenu('lobby');hostPeerUp(true);
+  showMenu('lobby');hostPeerUp(true);pubDown();setTimeout(pubUp,600);
 }
 /* client side */
 function joinTable(code){
@@ -1163,17 +1177,19 @@ function renderMenu(){
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+'<p class="ver" dir="ltr">V 0.83</p>';break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+'<p class="ver" dir="ltr">V 0.84</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}${DSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mJoin','الانضمام إلى طاولة')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
-      h=`<h2>إنشاء طاولة</h2>`+msg+NICK()+NSEL()+DSEL()+TSEL()+MB('mMake','إنشاء طاولة','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
+      h=`<h2>إنشاء طاولة</h2>`+msg+NICK()+NSEL()+DSEL()+TSEL()+`<p class="ml">نوع الطاولة</p>${SEG('pub',pubOn,[[0,'خاصة (بالكود)'],[1,'عامة']])}<p class="pm">${pubOn?'عامة: تطلع بقائمة الطاولات العامة، وأي أحد يقدر يدخلها.':'خاصة: محد يدخلها إلا اللي عنده الكود.'}</p>`+MB('mMake','إنشاء طاولة','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'lobby':{
       const ready=!!tCode&&hostOk;
       h=`<h2>طاولتك</h2>${ready?`<p class="ml" style="text-align:center">كود الطاولة</p><div class="code" dir="ltr">${esc(tCode)}</div><div class="acts"><button class="btn" id="cpC">انسخ الكود</button><button class="btn" id="cpL">انسخ رابط الدعوة</button></div><p class="ok1">✓ الطاولة جاهزة، ربعك يقدرون يدخلون</p><p class="pm" style="text-align:center">أرسل الكود لربعك، وارجع لهالصفحة وخلها مفتوحة قدامك لين يدخلون. إذا طلعت لتطبيق ثاني أو سكرت الشاشة، الطاولة تختفي لين ترجع.</p>`:`<p class="mmsg">${tCode?(hostSlow?'الاتصال بخادم الربط طوّل. تأكد من الإنترنت، أو اضغط «جرب مرة ثانية».':'يجهّز الطاولة…'):''}${hostRetry&&!hostSlow?' (يعيد الاتصال)':''}</p>${hostSlow?MB('hostAgain','جرب مرة ثانية','pri'):''}${tCode?`<div class="code dim" dir="ltr">${esc(tCode)}</div>`:''}`}
         <ol class="sl">${lobby.seats.map((x,i)=>`<li>${i===0?esc(myName())+' (أنت)':x.k==='peer'?'<b>'+esc(x.name)+'</b>':'كمبيوتر: '+esc(x.name)}</li>`).join('')}</ol>`+(ready?MB('goT','ابدأ اللعب','pri'):'')+MB('xT','إلغاء الطاولة','ghost');break}
     case 'join':
-      h=`<h2>الانضمام إلى طاولة</h2>`+(joinErr?`<p class="mmsg">${esc(joinErr)}</p>`:'')+NICK()+`<p class="ml">كود الطاولة</p><input id="codeIn" class="codein" dir="ltr" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" value="${esc(codeIn)}">`+MB('mGo','انضم','pri')+MB('mPlayB','رجوع','ghost');break;
+      h=`<h2>الانضمام إلى طاولة</h2>`+(joinErr?`<p class="mmsg">${esc(joinErr)}</p>`:'')+NICK()+`<p class="ml">كود الطاولة</p><input id="codeIn" class="codein" dir="ltr" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" value="${esc(codeIn)}">`+MB('mGo','انضم بالكود','pri')+MB('mPubs','الطاولات العامة')+MB('mPlayB','رجوع','ghost');break;
+    case 'pubs':
+      h=`<h2>الطاولات العامة</h2>`+(pubList.length?pubList.map(t=>`<div class="tb"><span><b>${esc(t.name)}</b> · ${t.pl}/${t.n} · ${t.hard?'صعب':'سهل'}${t.tl?' · '+t.tl+' ث':''}</span><button class="btn pri" data-pjoin="${esc(t.code)}">انضم</button></div>`).join(''):'')+(pubScan?'<p class="pm" style="text-align:center">يدور على الطاولات…</p>':pubList.length?'':'<p class="mmsg">لا يوجد طاولات.</p>')+(pubScan?'':MB('mPubs','حدّث'))+MB('mJoin','رجوع','ghost');break;
     case 'wait':{
       const t=lobbyView;
       h=t?`<h2>طاولة ${esc(clean(t.name))}</h2><p class="pm" style="text-align:center">قاعد بالطاولة، تنتظر ${esc(clean(t.name))} يبدأ اللعب…</p><ol class="sl">${(Array.isArray(t.seats)?t.seats:[]).map(x=>`<li>${x.p?esc(clean(x.n)):'كمبيوتر'}${x.p&&x.p===myPeer?' (أنت)':''}</li>`).join('')}</ol>`:`<h2>${typeof joinFound!=='undefined'&&joinFound?'لقيت الطاولة، يتصل فيها…':'يدوّر على الطاولة…'}</h2><p class="pm" style="text-align:center" dir="ltr">${esc(tCode)}</p>`;
@@ -1265,6 +1281,7 @@ function applySet(k,v){
     case 'bk':case 'tb':case 'cf':setThm(k,v);break;
     case 'tdef':THM={...DEFT};applyThm();try{localStorage.removeItem('serylThm')}catch(_){}break;
     case 'df':diff=+v?1:0;try{localStorage.setItem('serylDf',String(diff))}catch(_){}break;
+    case 'pub':pubOn=+v?1:0;try{localStorage.setItem('serylPub',String(pubOn))}catch(_){}break;
     case 'tl':tlim=+v||0;try{localStorage.setItem('serylTl',String(tlim))}catch(_){}break;
     case 'htip':htip=+v?1:0;try{localStorage.setItem('serylHtip',String(htip))}catch(_){}break;
     case 'alr':alr=+v?1:0;try{localStorage.setItem('serylAlr',String(alr))}catch(_){}break;
@@ -1317,6 +1334,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.rows&&S&&S.hands){setRows(+t.dataset.rows);return}
   if(t.dataset.set){const [k,v]=t.dataset.set.split(':');applySet(k,v);return}
+  if(t.dataset.pjoin){codeIn=normCode(t.dataset.pjoin);joinTable(codeIn);return}
   switch(t.id){
     case 'mCont':showGame();resumeBot();return;
     case 'mPlay':menuMsg='';showMenu('play');return;
@@ -1330,6 +1348,7 @@ document.addEventListener('click',e=>{
     case 'mPlayB':showMenu('play');return;
     case 'mJoin':joinErr='';if(!codeIn)try{codeIn=normCode(localStorage.getItem('serylLastCode')||'')}catch(_){}showMenu('join');return;
     case 'mGo':joinTable(codeIn);return;
+    case 'mPubs':showMenu('pubs');scanPubs();return;
     case 'hostAgain':hostSlow=false;hostRetry=0;renderMenu();hostPeerUp(true);return;
     case 'iceDel':iceX=null;try{localStorage.removeItem('serylIce')}catch(_){}renderMenu();return;
     case 'cpC':copyTxt(tCode,t);return;
@@ -1337,7 +1356,7 @@ document.addEventListener('click',e=>{
     case 'mBots':mode='solo';seatsCfg=null;REAL=null;newGame(menuN);showGame();return;
     case 'mMake':clearTimeout(timer);S=null;REAL=null;menuMsg='';createTable(menuN);return;
     case 'xT':lobby=null;mode='solo';killPeer();showMenu('create');return;
-    case 'goT':if(!lobby)return;seatsCfg=lobby.seats.map((x,i)=>i===0?{k:'me',name:myName()}:x);lobby=null;lastAct={};pubV=0;newGame(seatsCfg.length);showGame();return;
+    case 'goT':if(!lobby)return;pubDown();seatsCfg=lobby.seats.map((x,i)=>i===0?{k:'me',name:myName()}:x);lobby=null;lastAct={};pubV=0;newGame(seatsCfg.length);showGame();return;
     case 'lvW':mode='solo';killPeer();lobbyView=null;showMenu('join');return;
     case 'bExit':exitGame();return;
     case 'bMenu':if(mode==='solo'){if(REAL){S=REAL;REAL=null}else S=null;showMenu('main')}else leaveOnline('');return;
