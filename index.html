@@ -650,7 +650,7 @@ function newGame(n,ch){tipK='';
   if(seatsCfg){n=seatsCfg.length;seatsCfg=[seatsCfg[0]].concat(shuffle(seatsCfg.slice(1)))}
   S={n,totals:Array(n).fill(0),round:0,starter:Math.random()*n|0,final:false,hist:[]};
   if(seatsCfg){S.names=seatsCfg.map(x=>x.name);S.kind=seatsCfg.map(x=>x.k);S.peers=seatsCfg.map(x=>x.peer||null);S.cids=seatsCfg.map(x=>x.cid||null);S.left=seatsCfg.map(()=>null);S.acc=seatsCfg.map(x=>x.acc||null);S.kind0=S.kind.slice();S.rk=tblRk&&S.acc.every(Boolean)&&mode==='host'}
-  S.afk=Array(n).fill(false);S.tl=mode==='host'?tlim:0;S.hard=!!diff;S.gid=Date.now();S.crown=ch==null?null:seatsCfg?(seatsCfg.indexOf(ch)>=0?seatsCfg.indexOf(ch):null):ch;startRound();
+  S.afk=Array(n).fill(false);S.tl=mode==='host'?tlim:0;S.hard=!!diff;S.iq=botIQ;S.gid=Date.now();S.crown=ch==null?null:seatsCfg?(seatsCfg.indexOf(ch)>=0?seatsCfg.indexOf(ch):null):ch;startRound();
 }
 function giveJk(i){const h=S.hands[i];if(!h||h.some(c=>c.r===0))return;let jc=null;const k=S.stock.findIndex(c=>c.r===0);
   if(k>=0)jc=S.stock.splice(k,1)[0];else for(let j=0;j<S.n&&!jc;j++){if(j===i)continue;const x=S.hands[j].findIndex(c=>c.r===0);if(x>=0){const g=h.splice(Math.random()*h.length|0,1)[0];jc=S.hands[j].splice(x,1,g)[0]}}
@@ -664,7 +664,7 @@ function startRound(){
   S.wr=null;S.wc=null;S.turn=S.starter;S.phase='pre';S.sel=[];S.res=null;S.arr=null;S.drawn=null;S.fromD=false;S.log=[];S.pm=null;S.pick=null;S.wShow=null;S.thrown=Array.from({length:S.n},()=>[]);S.took=Array.from({length:S.n},()=>[]);S.lastBy=-1;S.tc=0;
   S.ready=Array.from({length:S.n},(_,i)=>ctl(i));
   const said=[];
-  for(let i=1;i<S.n;i++)if(ctl(i)&&botLay(i,true))said.push(nm(i));
+  for(let i=1;i<S.n;i++)if(ctl(i)&&!slip(i,[.3,.1,0])&&botLay(i,true))said.push(nm(i));
   sortHand('s');snd('shuf');localMsg='';
   S.lot='';if(S.round===1)S.lot='القرعة: يبدأ '+who(S.starter)+'.';
   if(S.round>1&&S.dealer!=null)S.lot=(solo0(S.dealer)?'أنت الأخير بالنقاط':nm(S.dealer)+' الأخير بالنقاط')+'، فيبدأ '+who(S.starter)+' اللي على يمينه، و'+(solo0(S.dealer)?'تسحب':nm(S.dealer)+' يسحب')+' آخر واحد.';
@@ -837,6 +837,7 @@ function khesh(i){
   say(solo0(i)?'هنّدت غلط وتخيّشت! عليك '+80*x+' والجولة تنعاد.':nm(i)+' هنّد غلط وتخيّش! عليه '+80*x+' والجولة تنعاد.');snd('throw');render();
 }
 function replayRound(){if(!S||S.phase!=='kh')return;S.kh=null;S.round--;startRound()}
+const bq=i=>S.iqs?S.iqs[i]:S.iq==null?1:S.iq,slip=(i,a)=>Math.random()<a[bq(i)];
 function bot(){
   if(!S||mode==='client')return;
   const i=S.turn;if(!(ctl(i)||S.auto===i)||S.phase!=='draw')return;
@@ -848,11 +849,12 @@ function bot(){
     if(isW(top))took=true;
     else{const now=Math.floor(deadScore(h,isW)/1000),w=h.concat([top]);let best=1e9;for(const d of uniq(h))best=Math.min(best,Math.floor(deadScore(minus(w,[d]),isW)/1000));if(best<now)took=true}
   }
+  if(took&&slip(i,isW(top)?[.4,.18,0]:[.65,.42,0]))took=false;
   const c=took?takeDisc(i):take();
   S.hands[i]=h.concat([c]);S.botC=c.id;S.botTook=took;S.drawn=c.id;S.fromD=took;
   let m=took?nm(i)+' أخذ '+lbl(c)+' من الأرض':nm(i)+' سحب من السحبة';
   if(took&&!S.seen[i]&&!S.laid[i].length){const r=pureWith(h,c);if(r){lay(i,r,false);m+=' وقال سيريل'}}
-  if(botLay(i))m+=' وقال سيريل';
+  if(!slip(i,[.5,.28,0])&&botLay(i))m+=' وقال سيريل';
   say(m);setFx({card:c,who:i,take:true,hide:!took});S.phase='discard';render();
   clearTimeout(timer);timer=setTimeout(bot2,S.auto===i?600:BD(750));
 }
@@ -861,12 +863,13 @@ function bot2(){
   const i=S.turn;if(!(ctl(i)||S.auto===i)||S.phase!=='discard')return;
   if(S.pick!=null||S.wShow){clearTimeout(timer);timer=setTimeout(bot2,600);return}
   const isW=wildFn(S.seen[i],S.wr),h=S.hands[i];
-  if(canHand())for(const d of uniq(h.filter(c=>!fromD(i,c))))if(d.r!==0&&canWin(minus(h,[d]),isW,0,0)){endRound(i,d);return}
-  let bd=null,bv=1e9;
+  if(canHand()&&!slip(i,[.55,.33,0]))for(const d of uniq(h.filter(c=>!fromD(i,c))))if(d.r!==0&&canWin(minus(h,[d]),isW,0,0)){endRound(i,d);return}
+  let bd=null,bv=1e9;const cand=[];
   for(const d of uniq(h)){
     if(isW(d)||d.r===0||fromD(i,d))continue;if(S.botTook&&d.id===S.botC)continue;
-    const rest=minus(h,[d]),wt=S.tc>S.n*6?3:1,v=Math.floor(deadScore(rest,isW)/1000)*1000+cardPot(d,rest,isW)*30-pts(d)*wt;if(v<bv){bv=v;bd=d}
+    const rest=minus(h,[d]),wt=S.tc>S.n*6?3:1,v=Math.floor(deadScore(rest,isW)/1000)*1000+cardPot(d,rest,isW)*30-pts(d)*wt;cand.push([v,d]);if(v<bv){bv=v;bd=d}
   }
+  if(cand.length>2&&slip(i,[.65,.45,0])){cand.sort((a,b)=>a[0]-b[0]);bd=cand[1+Math.random()*Math.min(cand.length-1,bq(i)?3:5)|0][1]}
   bd=bd||h.find(c=>!fromD(i,c))||h[h.length-1];
   S.hands[i]=minus(h,[bd]);throwC(i,bd);let m=nm(i)+' رمى '+lbl(bd);if(S.pend[i]){see(i);m+=' وشاف الجيكر'}
   say(m);setFx({card:bd,who:i});if(i===0)S.sel=[];next();
@@ -1196,7 +1199,7 @@ function publish(){if(mode!=='host'||pubT)return;pubT=setTimeout(()=>{pubT=0;
 },40)}
 function hostInfo(i){
   const ids=a=>a.map(c=>c.id);
-  const g={acc:S.acc||null,k0:S.kind0||null,rk:S.rk?1:0,specN:Object.keys(specs).length,crown:S.round===1?S.crown:null,emo:S.emo||null,pkd:S.pkd,jf:S.jf||null,deal:S.deal||0,hw:S.hw,ardy:S.ardy,kh:S.kh,hard:S.hard?1:0,tl:S.tl||0,tr:S.tEnd&&!S.tHide?Math.max(0,S.tEnd-Date.now()):null,afk:S.afk||null,v:pubV,n:S.n,names:S.names,kind:S.kind,peers:S.peers,totals:S.totals,round:S.round,turn:S.turn,phase:S.phase,tc:S.tc,seen:S.seen,pend:S.pend,ready:S.ready,
+  const g={acc:S.acc||null,k0:S.kind0||null,rk:S.rk?1:0,specN:Object.keys(specs).length,crown:S.round===1?S.crown:null,emo:S.emo||null,iq:S.iq==null?1:S.iq,pkd:S.pkd,jf:S.jf||null,deal:S.deal||0,hw:S.hw,ardy:S.ardy,kh:S.kh,hard:S.hard?1:0,tl:S.tl||0,tr:S.tEnd&&!S.tHide?Math.max(0,S.tEnd-Date.now()):null,afk:S.afk||null,v:pubV,n:S.n,names:S.names,kind:S.kind,peers:S.peers,totals:S.totals,round:S.round,turn:S.turn,phase:S.phase,tc:S.tc,seen:S.seen,pend:S.pend,ready:S.ready,
     laid:S.laid.map(ids),hc:S.hands.map(h=>h.length),top:S.disc.length?S.disc[S.disc.length-1].id:null,und:S.disc.length>1?S.disc[S.disc.length-2].id:null,dc:S.disc.length,gid:S.gid||0,lastBy:S.lastBy,sc:S.stock.length,wc:S.wc&&S.seen[i]?S.wc.id:null,
     log:(S.log||[]).slice(-3),lot:S.lot||'',final:!!S.final,fx:S.lastFx||null,pm:S.pm&&S.pm.to===i?S.pm:{q:S.pm?.q||0},drawn:S.turn===i?S.drawn:null,pick:S.pick,po:S.pick===i?wOpts().length:0,hist:S.hist||[],
     h:S.kind.map((k,j)=>j===i?ids(S.hands[j]):null),name:myName()};
@@ -1357,7 +1360,7 @@ function applyView(g){
   S={mode:'view',n,names:rot(g.names).map(clean),kind:rot(g.kind),totals:rot(g.totals),round:g.round,turn:V(g.turn),phase:g.phase,tc:g.tc,seen:rot(g.seen),pend:rot(g.pend),ready:rot(g.ready),
     laid:rot(g.laid).map(a=>a.map(CARD)),hands:Array.from({length:n},(_,j)=>j===0?ord.map(CARD):Array(g.hc[R(j)]).fill(null)),stock:{length:g.sc},
     disc:g.top!=null?(g.und!=null?[CARD(g.und)]:[]).concat([CARD(g.top)]):[],dc:g.dc|0,gid:g.gid||0,rk:!!g.rk,acc:Array.isArray(g.acc)?rot(g.acc).map(accC):null,kind0:Array.isArray(g.k0)?rot(g.k0):null,lastBy:g.lastBy>=0?V(g.lastBy):g.lastBy,wc,wr:wc?wc.r:null,log:Array.isArray(g.log)?g.log.map(String):[],final:!!g.final,lot:typeof g.lot==='string'?g.lot:'',sel:prevSel,drawn:g.drawn,
-    pick:g.pick!=null?V(g.pick):null,po:g.po|0,wShow:cWShow,hard:!!g.hard,afk:Array.isArray(g.afk)?rot(g.afk):null,spec:!!g.spec,specN:g.specN|0,crown:Number.isInteger(g.crown)?V(g.crown):null,emo:g.emo&&Number.isInteger(g.emo.i)?{i:V(g.emo.i),k:g.emo.k|0,id:String(g.emo.id).slice(0,30)}:null,pkd:Array.isArray(g.pkd)?rot(g.pkd):null,jf:Array.isArray(g.jf)?rot(g.jf):null,deal:g.deal||0,hw:g.hw!=null?V(g.hw):null,ardy:Array.isArray(g.ardy)?rot(g.ardy):null,kh:g.kh?{i:V(g.kh.i),p:g.kh.p|0,rows:Array.isArray(g.kh.rows)?g.kh.rows.map(r=>r.map(CARD)):[]}:null,hist:Array.isArray(g.hist)?g.hist.map(rot):[]};
+    pick:g.pick!=null?V(g.pick):null,po:g.po|0,wShow:cWShow,hard:!!g.hard,afk:Array.isArray(g.afk)?rot(g.afk):null,spec:!!g.spec,specN:g.specN|0,crown:Number.isInteger(g.crown)?V(g.crown):null,emo:g.emo&&Number.isInteger(g.emo.i)?{i:V(g.emo.i),k:g.emo.k|0,id:String(g.emo.id).slice(0,30)}:null,pkd:Array.isArray(g.pkd)?rot(g.pkd):null,jf:Array.isArray(g.jf)?rot(g.jf):null,iq:[0,1,2].includes(g.iq)?g.iq:1,deal:g.deal||0,hw:g.hw!=null?V(g.hw):null,ardy:Array.isArray(g.ardy)?rot(g.ardy):null,kh:g.kh?{i:V(g.kh.i),p:g.kh.p|0,rows:Array.isArray(g.kh.rows)?g.kh.rows.map(r=>r.map(CARD)):[]}:null,hist:Array.isArray(g.hist)?g.hist.map(rot):[]};
   if(fresh){sortHand('s');snd('shuf');localMsg=''}
   if(g.res){S.res={w:V(g.res.w),sc:rot(g.res.sc)};S.hands=rot(g.res.hands).map(a=>a.map(CARD));S.arr=rot(g.res.arr).map(a=>a?{v:a.v,melds:a.m.map(x=>x.map(CARD)),extra:a.x.map(CARD)}:null);if(!wasOver&&!wasArr){snd('throw');handFx(S.res.w)}else if(wasArr)resAt=0}
   if(g.phase==='arr'&&!wasArr&&g.hw!=null){snd('throw');handFx(V(g.hw))}
@@ -1384,6 +1387,8 @@ function showMenu(s){screen=s;['ov','tipOv','emoBar'].forEach(k=>{const e=$(k);i
 function showGame(){screen='game';invShow();fbStat();document.body.classList.remove('inmenu');menuMsg='';render();scrollTo(0,0)}
 const MB=(id,txt,cls='')=>`<button class="btn mb ${cls}" id="${id}">${txt}</button>`;
 const SEG=(key,cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="btn${String(cur)===String(v)?' on':''}" data-set="${key}:${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+let botIQ=1;try{const v=localStorage.getItem('serylIq');if(v!=null&&[0,1,2].includes(+v))botIQ=+v}catch(_){}
+const ISEL=()=>`<p class="ml">ذكاء الكمبيوتر</p>${SEG('iq',botIQ,[[0,'مبتدئ'],[1,'متوسط'],[2,'محترف']])}<p class="pm">${['مبتدئ: يغلط ويفوّت أوراق ويتأخر بالهند.','متوسط: يلعب زين بس يغلط أحياناً، مثل واحد من ربعك.','محترف: يحسبها صح كل دور وما يفوّت شي.'][botIQ]}${HASACC?' إذا فزت عليه: '+[4,15,40][botIQ]+' خبرة'+(menuN===5?' (بـ5 لاعبين '+[5,18,50][botIQ]+')':'')+'.':''}</p>`;
 let diff=0,peekK='';try{diff=+localStorage.getItem('serylDf')||0}catch(_){}
 const pk=()=>S&&S.wc?S.round+':'+S.wc.id+':'+(S.gid||''):'';
 const DSEL=()=>`<p class="ml">مستوى اللعب</p>${SEG('df',diff,[[0,'سهل'],[1,'صعب']])}<p class="pm">${diff?'صعب: الجيكر ينكشف لك فرة كاملة بس، وبعدها ينقلب وتلعب من ذاكرتك.':'سهل: الجيكر يظل مكشوف لك طول الجولة.'}</p>`;
@@ -1404,9 +1409,9 @@ function renderMenu(){fbStat();fbPub();
     case 'play':
       h=`<h2>اللعب</h2>`+MB('mBotsM','اللعب ضد الكمبيوتر','pri')+MB('mCreate','إنشاء طاولة')+MB('mPubsM','الانضمام إلى طاولة')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'bots':
-      h=`<h2>اللعب ضد الكمبيوتر</h2>${NSEL()}${DSEL()}<p class="ml">سرعة الكمبيوتر</p>${SEG('spd',botSpd,[[1.4,'بطيء'],[1,'عادي'],[0,'محاكي']])}`+MB('mBots','العب','pri')+MB('mBackP','رجوع','ghost')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
+      h=`<h2>اللعب ضد الكمبيوتر</h2>${NSEL()}${DSEL()}${ISEL()}<p class="ml">سرعة الكمبيوتر</p>${SEG('spd',botSpd,[[1.4,'بطيء'],[1,'عادي'],[0,'محاكي']])}`+MB('mBots','العب','pri')+MB('mBackP','رجوع','ghost')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
-      h=`<h2>إنشاء طاولة</h2>`+msg+NICK()+RSEL()+NSEL()+DSEL()+TSEL()+MB('mMakeP','إنشاء طاولة (عامة)','pri')+MB('mMakeS','إنشاء طاولة (خاصة)','pri')+MB('mBackP','رجوع','ghost')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
+      h=`<h2>إنشاء طاولة</h2>`+msg+NICK()+RSEL()+NSEL()+DSEL()+(rkOn&&ME&&typeof ME.r==='number'?'':ISEL())+TSEL()+MB('mMakeP','إنشاء طاولة (عامة)','pri')+MB('mMakeS','إنشاء طاولة (خاصة)','pri')+MB('mBackP','رجوع','ghost')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'lobby':{
       const ready=!!tCode&&(hostOk||!!rlH);
       const rkW=lobby.rk&&lobby.seats.some((x,i)=>i>0&&x.k!=='peer');
@@ -1546,7 +1551,7 @@ const avOk=a=>AVS.some(x=>x[0]===a)?a:'spade',avI=(a,c='avi')=>`<img class="${c}
 const lvXp=l=>l<=11?15*l*(l-1):1650+(l-11)*300;
 const lvOf=xp=>{let l=1;while(l<50&&xp>=lvXp(l+1))l++;return l};
 const ttl=l=>l>=30?'أسطورة':l>=20?'خبير':l>=10?'محترف':l>=5?'لاعب':'مبتدئ';
-const XPR={4:[40,25,15,10],5:[50,32,20,12,10]},XPH={4:[15,8,4,2],5:[18,10,6,3,3]},XPE={4:[3,2,1,1],5:[4,3,2,1,1]},RTD={4:[30,10,-10,-30],5:[35,15,0,-15,-35]};
+const XPR={4:[40,25,15,10],5:[50,32,20,12,10]},XPB=[{4:[4,3,2,1],5:[5,4,3,2,1]},{4:[15,8,4,2],5:[18,10,6,3,2]},{4:[40,20,10,5],5:[50,25,14,8,5]}],RTD={4:[30,10,-10,-30],5:[35,15,0,-15,-35]};
 let AU=null,ADB=null,UID=null,PRV=null,authSt='wait',guest=false,accErr='',accBusy=false,accNm='',FR={},FQ={},INV=null,TOP=null,myRank=0,gain=null,wasIn='',aRefs=[],rkOn=0,frMsg='';
 try{wasIn=localStorage.getItem('serylAcc')||''}catch(_){}
 function myLv(){return ME?lvOf(ME.xp||0):1}
@@ -1618,7 +1623,7 @@ function settle(){if(!S||S.demo||S.spec||S.phase!=='over'||!S.final||!S.gid||!S.
   if(!ME){gain={id,no:1};return}
   if(last===id){gain={id,old:1};return}try{localStorage.setItem('serylSet',id)}catch(_){}
   const n=S.n,k0=S.kind0||S.kind,real=k0?k0.filter((x,i)=>i>0&&x!=='bot').length:0,sh=real/(n-1),k=S.totals.filter(v=>v<S.totals[0]).length,h=S.hist.filter(r=>r[0]<0).length;
-  const bx=(S.hard?XPH:XPE)[n][k],xp=Math.round(sh*(XPR[n][k]+5*h)+(1-sh)*bx),rk=!!S.rk&&typeof ME.r==='number',rd=rk?RTD[n][k]:0;
+  const bx=XPB[S.iq==null?1:S.iq][n][k],xp=Math.round(sh*(XPR[n][k]+5*h)+(1-sh)*bx),rk=!!S.rk&&typeof ME.r==='number',rd=rk?RTD[n][k]:0;
   const a=ME.xp||0,l0=lvOf(a),l1=lvOf(a+xp),un=[];for(const t in XL)for(const [v,nm2,l] of XL[t])if(l>l0&&l<=l1)un.push(({bk:'ظهر ',tb:'طاولة ',cf:'ورق '})[t]+nm2);
   gain={id,xp,h:real?h:0,l0,l1,un,rk,rd,to:a+xp,r5:l0<5&&l1>=5};
   pushRes({xp,real,h,k,ps:+(1-k/(n-1)).toFixed(3),rk:rk?1:0,rd});clrPend()}
@@ -1731,6 +1736,7 @@ function applySet(k,v){
     case 'nomo':nomo=+v?1:0;applyNomo();try{localStorage.setItem('serylNomo',String(nomo))}catch(_){}break;
     case 'tdef':THM={...DEFT,bg:THM.bg};applyThm();try{localStorage.setItem('serylThm',JSON.stringify(THM))}catch(_){}thmSaved();break;
     case 'df':diff=+v?1:0;try{localStorage.setItem('serylDf',String(diff))}catch(_){}break;
+    case 'iq':botIQ=+v;if(![0,1,2].includes(botIQ))botIQ=1;try{localStorage.setItem('serylIq',String(botIQ))}catch(_){}break;
     case 'pub':pubOn=+v?1:0;try{localStorage.setItem('serylPub',String(pubOn))}catch(_){}break;
     case 'tl':tlim=+v||0;try{localStorage.setItem('serylTl',String(tlim))}catch(_){}break;
     case 'htip':htip=+v?1:0;try{localStorage.setItem('serylHtip',String(htip))}catch(_){}break;
