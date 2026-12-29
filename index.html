@@ -127,6 +127,7 @@ select option{color:#111}
     <li>أول واحد يقول سيريل يختار ورقة مقلوبة من السحبة، وتنكشف للي قالوا سيريل وقيمتها تصير جيكر القيم (مثلاً كل الأربعات)، وتنحط بآخر السحبة. وإذا قالها أكثر من واحد قبل البداية، يختار أولهم بالدور.</li>
     <li>بس اللي شاف الجيكر (أعلن سيريل) يقدر يستخدم جيكر القيم، ويقدر ياخذ الورقة اللي رماها اللي قبله.</li>
     <li>اللي ما شاف الجيكر ما ياخذ من الأرض إلا إذا الورقة تكمل له سيريل، وساعتها يعلنه ويشوف الجيكر بعد ما يرمي.</li>
+    <li>اللي ياخذ ورقة من الأرض ما يقدر يرميها بنفس الدور، لازم يرمي غيرها. أما الورقة اللي يسحبها من السحبة فيقدر يرميها عادي.</li>
     <li>تحت ورقة الأرض مكتوب منو رماها. ركّز وصيد منو أخذ شنو ومنو رمى شنو!</li>
     <li>إذا أعلنت السيريل بنص القيم: تسحب، تعلنه، ترمي ورقة، وبعدها تشوف الجيكر. وإذا الورقة اللي سحبتها كملت لك سيريل، اللعبة تعلنه عنك على طول.</li>
     <li>عشان تهند: متسلسل أصلي بدون جيكر، ومتسلسل ثاني بجيكر أو بدونه، والباقي متسلسل أو متشابه.</li>
@@ -546,7 +547,7 @@ function startRound(){
   for(let i=0;i<S.n;i++)S.hands.push(d.splice(-13));
   S.stock=d;S.disc=[S.stock.pop()];if(S.round===1&&S.crown!=null)giveJk(S.crown);
   S.laid=Array.from({length:S.n},()=>[]);S.seen=Array(S.n).fill(false);S.pend=Array(S.n).fill(false);
-  S.wr=null;S.wc=null;S.turn=S.starter;S.phase='pre';S.sel=[];S.res=null;S.arr=null;S.drawn=null;S.log=[];S.pm=null;S.pick=null;S.wShow=null;S.thrown=Array.from({length:S.n},()=>[]);S.took=Array.from({length:S.n},()=>[]);S.lastBy=-1;S.tc=0;
+  S.wr=null;S.wc=null;S.turn=S.starter;S.phase='pre';S.sel=[];S.res=null;S.arr=null;S.drawn=null;S.fromD=false;S.log=[];S.pm=null;S.pick=null;S.wShow=null;S.thrown=Array.from({length:S.n},()=>[]);S.took=Array.from({length:S.n},()=>[]);S.lastBy=-1;S.tc=0;
   S.ready=Array.from({length:S.n},(_,i)=>ctl(i));
   const said=[];
   for(let i=1;i<S.n;i++)if(ctl(i)&&botLay(i,true))said.push(nm(i));
@@ -557,7 +558,7 @@ function startRound(){
   render();
 }
 function wOpts(){const o=[];for(let k=S.stock.length-1;k>=0&&o.length<8;k--)if(S.stock[k].r)o.push(k);return o}
-function pickW(n){const o=wOpts();const k=o[Math.max(0,Math.min(n,o.length-1))];const [c]=S.stock.splice(k,1);S.wc=c;S.wr=c.r;S.stock.unshift(c);return c}
+function pickW(n){const o=wOpts();const k=o[Math.max(0,Math.min(n,o.length-1))];const [c]=S.stock.splice(k,1);S.wc=c;S.wr=c.r;return c}
 function reveal(i){
   if(S.wr!=null||S.pick!=null)return;
   if(!ctl(i)){S.pick=i;return}
@@ -582,7 +583,8 @@ function begin(){
   for(let k=0;k<S.n;k++){const j=(S.starter+k)%S.n;if(S.seen[j]){reveal(j);break}}
   render();resumeBot();
 }
-function next(){S.tc=(S.tc||0)+1;S.turn=(S.turn+1)%S.n;S.phase='draw';S.drawn=null;armT();render();resumeBot()}
+const fromD=(i,c)=>!!(S.fromD&&S.turn===i&&c&&c.id===S.drawn);
+function next(){S.tc=(S.tc||0)+1;S.turn=(S.turn+1)%S.n;S.phase='draw';S.drawn=null;S.fromD=false;armT();render();resumeBot()}
 let tT=0,cEnd=0,tlim=0;try{tlim=+localStorage.getItem('serylTl')||0}catch(_){}
 function armT(){clearTimeout(tT);if(!S)return;S.tEnd=0;S.auto=null;const lim=S.tl||(mode==='host'?60:0);S.tHide=!S.tl;if(!lim||mode==='client'||!(S.phase==='draw'||S.phase==='discard')||ctl(S.turn))return;
   S.tEnd=Date.now()+lim*1000;const tc=S.tc,rd=S.round;tT=setTimeout(()=>{if(S&&S.tc===tc&&S.round===rd&&!ctl(S.turn))autoT()},lim*1000+120)}
@@ -611,7 +613,7 @@ function actReady(i){
 function actDraw(i){
   if(S.turn!==i||S.phase!=='draw'||S.pick!=null)return;
   const c=take(),run=!S.seen[i]&&!S.laid[i].length?pureWith(S.hands[i],c):null;
-  S.hands[i].push(c);setFx({card:c,who:i,take:true,hide:true});S.drawn=c.id;S.phase='discard';if(i===0)S.sel=[];
+  S.hands[i].push(c);setFx({card:c,who:i,take:true,hide:true});S.drawn=c.id;S.fromD=false;S.phase='discard';if(i===0)S.sel=[];
   if(run){lay(i,run,false);say(solo0(i)?'سحبت '+lbl(c)+' وكملت لك سيريل، فأعلنته. بتشوف الجيكر بعد ما ترمي.':nm(i)+' سحب من السحبة وقال سيريل')}
   else say(solo0(i)?'سحبت '+lbl(c):nm(i)+' سحب من السحبة');
   render();
@@ -620,7 +622,7 @@ function actTake(i){
   if(S.turn!==i||S.phase!=='draw'||!S.disc.length||S.pick!=null)return;
   const top=S.disc[S.disc.length-1];let run=null;
   if(!S.seen[i]){run=pureWith(S.hands[i],top);if(!run){priv(i,'ما تقدر تاخذ من الأرض قبل لا تشوف الجيكر، إلا إذا الورقة تكمل لك سيريل.');render();return}}
-  const c=takeDisc(i);S.hands[i].push(c);setFx({card:c,who:i,take:true});S.drawn=c.id;S.phase='discard';if(i===0)S.sel=[];
+  const c=takeDisc(i);S.hands[i].push(c);setFx({card:c,who:i,take:true});S.drawn=c.id;S.fromD=true;S.phase='discard';if(i===0)S.sel=[];
   if(run)lay(i,run,false);
   say(solo0(i)?'أخذت '+lbl(c)+' من الأرض'+(run?' وأعلنت سيريل. بتشوف الجيكر بعد ما ترمي.':''):nm(i)+' أخذ '+lbl(c)+' من الأرض'+(run?' وقال سيريل':''));
   render();
@@ -636,16 +638,17 @@ function actLay(i,ids){
 }
 function actDiscard(i,id){
   if(S.turn!==i||S.phase!=='discard')return;
-  const c=S.hands[i].find(x=>x.id===id);if(c)doDiscard(i,c);
+  const c=S.hands[i].find(x=>x.id===id);if(c&&fromD(i,c)){priv(i,'ما تقدر ترمي الورقة اللي أخذتها من الأرض، ارمِ غيرها.');render();return}if(c)doDiscard(i,c);
 }
 function actHand(i,id){
   if(!(S.turn===i&&S.phase==='discard'))return;
   if(!canHand()){priv(i,'أول فرّة ما يصير أحد يهند.');render();return}
   const h=S.hands[i],isW=wildFn(S.seen[i],S.wr),one=id!=null&&h.find(c=>c.id===id);
+  if(one&&fromD(i,one)){priv(i,'ما تقدر ترمي الورقة اللي أخذتها من الأرض، ارمِ غيرها.');render();return}
   if(S.hard&&!isBot(i)){const rows=rowsFor(i)||[h.slice()];
-    const d=(one?[one]:h.slice().reverse()).find(d=>{const e=evalRows(rows.map(r=>r.filter(c=>c.id!==d.id)),isW);return e.pc>=1&&e.rc>=2&&e.extra.every(isW)});
+    const d=(one?[one]:h.slice().reverse().filter(c=>!fromD(i,c))).find(d=>{const e=evalRows(rows.map(r=>r.filter(c=>c.id!==d.id)),isW);return e.pc>=1&&e.rc>=2&&e.extra.every(isW)});
     if(d){fx=null;endRound(i,d)}else khesh(i);return}
-  const d=(one?[one]:uniq(h)).find(d=>canWin(minus(h,[d]),isW,0,0));
+  const d=(one?[one]:uniq(h.filter(c=>!fromD(i,c)))).find(d=>canWin(minus(h,[d]),isW,0,0));
   if(d){fx=null;endRound(i,d)}else{priv(i,'للحين ما اكتملت: تحتاج متسلسل أصلي ومتسلسل ثاني والباقي توزيعات.');render()}
 }
 function doDiscard(i,d){
@@ -732,7 +735,7 @@ function bot(){
     else{const now=Math.floor(deadScore(h,isW)/1000),w=h.concat([top]);let best=1e9;for(const d of uniq(h))best=Math.min(best,Math.floor(deadScore(minus(w,[d]),isW)/1000));if(best<now)took=true}
   }
   const c=took?takeDisc(i):take();
-  S.hands[i]=h.concat([c]);S.botC=c.id;S.botTook=took;
+  S.hands[i]=h.concat([c]);S.botC=c.id;S.botTook=took;S.drawn=c.id;S.fromD=took;
   let m=took?nm(i)+' أخذ '+lbl(c)+' من الأرض':nm(i)+' سحب من السحبة';
   if(took&&!S.seen[i]&&!S.laid[i].length){const r=pureWith(h,c);if(r){lay(i,r,false);m+=' وقال سيريل'}}
   if(botLay(i))m+=' وقال سيريل';
@@ -744,13 +747,13 @@ function bot2(){
   const i=S.turn;if(!(ctl(i)||S.auto===i)||S.phase!=='discard')return;
   if(S.pick!=null||S.wShow){clearTimeout(timer);timer=setTimeout(bot2,600);return}
   const isW=wildFn(S.seen[i],S.wr),h=S.hands[i];
-  if(canHand())for(const d of uniq(h))if(d.r!==0&&canWin(minus(h,[d]),isW,0,0)){endRound(i,d);return}
+  if(canHand())for(const d of uniq(h.filter(c=>!fromD(i,c))))if(d.r!==0&&canWin(minus(h,[d]),isW,0,0)){endRound(i,d);return}
   let bd=null,bv=1e9;
   for(const d of uniq(h)){
-    if(isW(d)||d.r===0)continue;if(S.botTook&&d.id===S.botC)continue;
+    if(isW(d)||d.r===0||fromD(i,d))continue;if(S.botTook&&d.id===S.botC)continue;
     const rest=minus(h,[d]),wt=S.tc>S.n*6?3:1,v=Math.floor(deadScore(rest,isW)/1000)*1000+cardPot(d,rest,isW)*30-pts(d)*wt;if(v<bv){bv=v;bd=d}
   }
-  bd=bd||h[h.length-1];
+  bd=bd||h.find(c=>!fromD(i,c))||h[h.length-1];
   S.hands[i]=minus(h,[bd]);throwC(i,bd);let m=nm(i)+' رمى '+lbl(bd);if(S.pend[i]){see(i);m+=' وشاف الجيكر'}
   say(m);setFx({card:bd,who:i});if(i===0)S.sel=[];next();
 }
@@ -1274,7 +1277,7 @@ function renderMenu(){fbStat();fbPub();
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mPubsM','الطاولات')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.93</p>';break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mPubsM','الطاولات')+MB('mCreate','إنشاء طاولة')+MB('mSet','الإعدادات')+MB('mLook','تخصيص الأشكال')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.94</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>${NSEL()}${DSEL()}`+MB('mBots','اللعب ضد الكمبيوتر','pri')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'create':
