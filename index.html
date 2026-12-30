@@ -1041,8 +1041,10 @@ function prompt(){
   if(S.phase==='draw')return 'دورك: اسحب'+(S.seen[0]?' أو خذ ورقة الأرض.':'.');
   return 'اسحب ورقة للنص عشان ترميها'+(canHand()?'، أو اضغط «هند!» إذا اكتملت.':'. أول فرّة ما يصير أحد يهند.');
 }
+/* a guest still on an older page never answers "ok", so its lap starts by itself */
+const newP={},oldP=i=>HASACC&&!!S.kind&&S.kind[i]==='peer'&&!!S.peers&&!newP[S.peers[i]];
 /* hard mode: jf[i] = the turn from which player i sees the joker; it stays open for one lap */
-const jfix=()=>{if(!S||mode==='client'||S.mode==='view'||S.wr==null||!(S.phase==='draw'||S.phase==='discard'))return;const J=S.jf||(S.jf=Array(S.n).fill(null));S.seen.forEach((v,i)=>{if(v&&J[i]==null&&(!S.pkd||S.pkd[i]))J[i]=S.tc||0})};
+const jfix=()=>{if(!S||mode==='client'||S.mode==='view'||S.wr==null||!(S.phase==='draw'||S.phase==='discard'))return;const J=S.jf||(S.jf=Array(S.n).fill(null));S.seen.forEach((v,i)=>{if(v&&J[i]==null&&(!S.pkd||S.pkd[i]||oldP(i)))J[i]=S.tc||0})};
 const jLeft=()=>S&&S.hard&&S.seen[0]&&S.wc&&S.jf&&S.jf[0]!=null?Math.max(0,S.jf[0]+S.n-(S.tc||0)):0;
 const HC={};const setH=(id,h)=>{const e=$(id);if(HC[id]!==h||!e.firstChild){HC[id]=h;e.innerHTML=h}};
 function render(){if(S&&S.final&&S.phase==='over')settle();else rkMark();setTimeout(tick,0);syncRows();setTimeout(funTick,0);setTimeout(tipTick,0);
@@ -1244,7 +1246,7 @@ function hostConnLost(pid,c){
 function onHostData(c,d){
   if(!d||typeof d!=='object')return;
   const pid=c.peer;
-  if(d.t==='hello'){
+  if(d.t==='hello'){newP[pid]=!!d.b;
     if(!lobby&&d.spec){if(!lobPub||!S||!S.kind||Object.keys(specs).length>=8){send(c,{t:'full',why:'nospec'});setTimeout(()=>c.close(),300);return}specs[pid]=clean(d.name);say(clean(d.name)+' يشاهد الطاولة.');render();return}
     if(!lobby){const nm2=clean(d.name),cid=typeof d.cid==='string'?d.cid.slice(0,24):'';
       const live=S&&S.cids&&cid?S.cids.findIndex((x,j)=>j>0&&x===cid&&S.kind[j]==='peer'):-1;
@@ -1333,7 +1335,7 @@ function joinTable(code,spec){specMode=!!spec;
     if(peer!==p||mode!=='joining'||rl)return;
     const c=p.connect(PFX+code,{reliable:true});hostConn=c;clearTimeout(ft);ft=setTimeout(()=>{if(peer===p&&!got){found=true;joinFound=true;if(screen==='wait')renderMenu();goRelay()}},5000);wire(c)};
   const wire=c=>{hostConn=c;
-    c.on('open',()=>{if(peer!==p||hostConn!==c){try{c.close()}catch(_){}return}got=true;send(c,{t:'hello',acc:myAcc(),name:myName(),cid:myCid(),spec:specMode?1:0})});
+    c.on('open',()=>{if(peer!==p||hostConn!==c){try{c.close()}catch(_){}return}got=true;send(c,{t:'hello',b:1,acc:myAcc(),name:myName(),cid:myCid(),spec:specMode?1:0})});
     c.on('data',d=>{if(peer!==p||!d||typeof d!=='object')return;
       if(d.t==='full'){fail(d.why==='rank'?'هذي طاولة مصنفة: لازم يكون عندك حساب ومستواك 5 أو أعلى.':d.why==='nospec'?'ما تقدر تشاهد هالطاولة الحين.':d.why==='started'?'الطاولة بدت اللعب، وما فيها مكان لك. إذا كنت فيها وطلعت، ادخل بنفس الجهاز أو بنفس الاسم.':'الطاولة مليانة.');return}
       if(d.t==='lobby'){clearTimeout(to);lobbyView=d;hostNm=clean(d.name);if(screen==='wait')renderMenu();return}
@@ -1387,7 +1389,7 @@ let screen='main',menuN=4,menuMsg='',hl=true,landPref=null,exitArm=0,codeIn='';
 try{hl=localStorage.getItem('serylHl')!=='0'}catch(_){}
 try{const v=localStorage.getItem('serylLand');if(v==='1'||v==='0')landPref=v==='1'}catch(_){}
 try{const q=new URLSearchParams(location.search).get('t');if(q)codeIn=normCode(q)}catch(_){}
-function showMenu(s){screen=s;['ov','tipOv','emoBar'].forEach(k=>{const e=$(k);if(e)e.hidden=true});fbStat();document.body.classList.add('inmenu');renderMenu();scrollTo(0,0)}
+function showMenu(s){screen=s;['ov','tipOv','emoBar'].forEach(k=>{const e=$(k);if(e)e.hidden=true});fbStat();document.body.classList.add('inmenu');renderMenu();scrollTo(0,0);if(s==='main')chkUpd()}
 function showGame(){screen='game';invShow();fbStat();document.body.classList.remove('inmenu');menuMsg='';render();scrollTo(0,0)}
 const MB=(id,txt,cls='')=>`<button class="btn mb ${cls}" id="${id}">${txt}</button>`;
 const SEG=(key,cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="btn${String(cur)===String(v)?' on':''}" data-set="${key}:${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
@@ -1409,7 +1411,7 @@ function renderMenu(){fbStat();fbPub();
   let h='';
   switch(screen){
     case 'main':
-      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mTop','أفضل اللاعبين')+MB('mSet','الإعدادات')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.97</p>';break;
+      h=msg+(S&&mode==='solo'&&S.phase&&!S.demo?MB('mCont','كمّل اللعبة','pri'):'')+MB('mPlay','اللعب',S&&mode==='solo'?'':'pri')+MB('mTop','أفضل اللاعبين')+MB('mSet','الإعدادات')+MB('mRul','قوانين اللعبة')+(onlineN>0?`<p class="onl"><i></i>عدد اللاعبين المتصلين : ${onlineN}</p><p class="onl2">عدد اللي يلعبون : ${onlineG}</p><p class="onl2">عدد الطاولات المتاحة : ${onlineT}</p>`:'')+'<p class="ver" dir="ltr">V 0.98</p>';break;
     case 'play':
       h=`<h2>اللعب</h2>`+MB('mBotsM','اللعب ضد الكمبيوتر','pri')+MB('mCreate','إنشاء طاولة')+MB('mPubsM','الانضمام إلى طاولة')+MB('mBack','الرجوع للقائمة الرئيسية','ghost');break;
     case 'bots':
@@ -1700,6 +1702,13 @@ let instE=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ins
 function instH(){if(document.documentElement.classList.contains('standalone')||window.SDEMO)return'';const u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u);
   return `<p class="ml">نزّل اللعبة كتطبيق</p>`+(instE?MB('instB','نزّلها على جهازك','pri'):`<p class="pm">${ios?'افتح الموقع من Safari، اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».':/Android/.test(u)?'افتح الموقع من Chrome، اضغط النقاط الثلاث فوق، وبعدها «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح اختار «تثبيت» أو «Install».'}</p>`)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#instB')&&instE){const p=instE;instE=null;p.prompt();p.userChoice.finally(()=>{if(screen==='settings')renderMenu()})}});
+/* the page updates itself: build.txt on the site says which build is newest */
+const BUILD='1449dc82',UPOK=['start','main','play','bots','pubs','settings','prof','top','fr','rules'];let upT=0,upNew='';
+function upGo(){if(!upNew||!UPOK.includes(screen)||mode==='joining'||mode==='host'||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;let g={};try{g=JSON.parse(sessionStorage.getItem('serylUp')||'{}')}catch(_){}
+  if(g.b===upNew&&Date.now()-g.t<180000)return;try{sessionStorage.setItem('serylUp',JSON.stringify({b:upNew,t:Date.now()}));if(!sessionStorage.getItem('serylUp'))return}catch(_){return}
+  const u=new URL(location.href);u.searchParams.set('b',upNew);location.replace(u.href)}
+async function chkUpd(){if(window.SDEMO||!location.protocol.startsWith('http'))return;if(upNew){upGo();return}if(Date.now()-upT<20000)return;upT=Date.now();try{const r=await fetch('build.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=(await r.text()).trim();if(/^[0-9a-f]{8}$/.test(t)&&t!==BUILD){upNew=t;upGo()}}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});addEventListener('pageshow',()=>chkUpd());setInterval(chkUpd,120000);
 applyNomo();applyThm();
 
 function guideH(){
@@ -1934,7 +1943,7 @@ const start=d=>{
   let fresh=false;try{fresh=!localStorage.getItem('serylDemo5');localStorage.setItem('serylDemo5','1')}catch(_){}
   if(d&&d.hands&&!d.kind&&d.mode!=='view'&&fresh){REAL=fixPick(d);clearTimeout(timer);S=demo5();showGame();return}
   if(d&&d.hands&&!d.kind&&d.mode!=='view'){S=fixPick(d);S.thrown=S.thrown||Array.from({length:S.n},()=>[]);S.took=S.took||Array.from({length:S.n},()=>[]);S.log=S.log||[];if(S.lastBy==null)S.lastBy=-1;if(S.tc==null)S.tc=S.n;showGame();resumeBot()}
-  else showMenu('start');
+  else showMenu('start');chkUpd();
 };
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 })();
