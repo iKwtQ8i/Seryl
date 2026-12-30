@@ -1042,11 +1042,11 @@ function prompt(){
   return 'اسحب ورقة للنص عشان ترميها'+(canHand()?'، أو اضغط «هند!» إذا اكتملت.':'. أول فرّة ما يصير أحد يهند.');
 }
 /* hard mode: jf[i] = the turn from which player i sees the joker; it stays open for one lap */
-const jfix=()=>{if(!S||mode==='client'||S.mode==='view'||S.wr==null||!(S.phase==='draw'||S.phase==='discard'))return;const J=S.jf||(S.jf=Array(S.n).fill(null));S.seen.forEach((v,i)=>{if(v&&J[i]==null)J[i]=S.tc||0})};
+const jfix=()=>{if(!S||mode==='client'||S.mode==='view'||S.wr==null||!(S.phase==='draw'||S.phase==='discard'))return;const J=S.jf||(S.jf=Array(S.n).fill(null));S.seen.forEach((v,i)=>{if(v&&J[i]==null&&(!S.pkd||S.pkd[i]))J[i]=S.tc||0})};
 const jLeft=()=>S&&S.hard&&S.seen[0]&&S.wc&&S.jf&&S.jf[0]!=null?Math.max(0,S.jf[0]+S.n-(S.tc||0)):0;
 const HC={};const setH=(id,h)=>{const e=$(id);if(HC[id]!==h||!e.firstChild){HC[id]=h;e.innerHTML=h}};
 function render(){if(S&&S.final&&S.phase==='over')settle();else rkMark();setTimeout(tick,0);syncRows();setTimeout(funTick,0);setTimeout(tipTick,0);
-  if(!S)return;jfix();
+  if(!S)return;jfix();if(mode==='client'&&S.hard&&!S.spec&&S.seen[0]&&S.wc&&S.pkd&&!S.pkd[0]&&peekK===pk()&&!pending)sendAct('peek');
   const isW0=wildFn(S.seen[0],S.wr),on=mode!=='solo',isWv=S.hard?c=>c.r===0:isW0;
   if(!exitArm)$('bExit').textContent='خروج';$('rndl').textContent='الجولة '+S.round+' من 7'+(S.round===7?' · مدبولة':'')+(S.specN?' · يشاهد: '+S.specN:'');
   const ar=$('arena');ar.className='arena p'+S.n;ar.querySelectorAll('.seat,.specb').forEach(x=>x.remove());if(mode==='host')S.specN=Object.keys(specs).length;document.body.classList.toggle('spec',!!S.spec);
@@ -1112,8 +1112,8 @@ function render(){if(S&&S.final&&S.phase==='over')settle();else rkMark();setTime
     const no=S.mode==='view'?(S.po|0):wOpts().length;
     $('ovb').innerHTML=S.pick===0?`<h2>اختر ورقة الجيكر</h2><p>أنت أول واحد قال سيريل. اختار ورقة مقلوبة من السحبة، ورقمها يصير جيكر الجولة.</p><div class="wpk">${Array.from({length:no},(_,k)=>`<button class="pile wp" data-k="${k}" aria-label="ورقة ${k+1}"><div class="cd back"></div></button>`).join('')}</div>`:`<h2>جيكر الجولة</h2><p>كل ورقة ${RN[S.wShow.r]} صارت جيكر لكل اللي قالوا سيريل.</p><div class="wpk">${cardH(S.wShow)}</div><div class="acts"><button class="btn pri" id="bWok">كمّل</button></div>`;
     ov.hidden=false;
-  }else if(false){
-    $('ovb').innerHTML=`<h2>جيكر الجولة</h2><p>كل ورقة ${RN[S.wc.r]} صارت جيكر. شوفه زين واحفظه، لأنه بعد ما تضغط «حفظته» ينقلب وما تقدر تشوفه مرة ثانية.</p><div class="wpk">${cardH(S.wc)}</div><div class="acts"><button class="btn pri" id="bPeek">حفظته</button></div>`;
+  }else if(!S.spec&&S.hard&&S.seen[0]&&S.wc&&!(S.pkd&&S.pkd[0])&&peekK!==pk()&&!S.res){
+    $('ovb').innerHTML=`<h2>جيكر الجولة</h2><p>كل ورقة ${RN[S.wc.r]} صارت جيكر. احفظه زين. بعد ما تضغط «موافق» يظل مكشوف على الطاولة فرة كاملة، وبعدها ينقلب.</p><div class="wpk">${cardH(S.wc)}</div><div class="acts"><button class="btn pri" id="bPeek">موافق</button></div>`;
     ov.hidden=false;
   }else ov.hidden=true;
   if(fx){const f=fx;fx=null;requestAnimationFrame(()=>runFx(f))}
@@ -1394,7 +1394,7 @@ const SEG=(key,cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="
 let botIQ=1;try{const v=localStorage.getItem('serylIq');if(v!=null&&[0,1,2].includes(+v))botIQ=+v}catch(_){}
 const ISEL=()=>`<p class="ml">ذكاء الكمبيوتر</p>${SEG('iq',botIQ,[[0,'مبتدئ'],[1,'متوسط'],[2,'محترف']])}<p class="pm">${['مبتدئ: يغلط ويفوّت أوراق ويتأخر بالهند.','متوسط: يلعب زين بس يغلط أحياناً، مثل واحد من ربعك.','محترف: يحسبها صح كل دور وما يفوّت شي.'][botIQ]}${HASACC?' إذا فزت عليه: '+[4,15,40][botIQ]+' خبرة'+(menuN===5?' (بـ5 لاعبين '+[5,18,50][botIQ]+')':'')+'.':''}</p>`;
 let diff=0,peekK='';try{diff=+localStorage.getItem('serylDf')||0}catch(_){}
-const pk=()=>S&&S.wc?S.round+':'+S.wc.id+':'+(S.gid||''):'';
+const pk=()=>S&&S.wc?S.round+':'+S.wc.id+':'+(S.gid||'')+':'+(S.deal||0):'';
 const DSEL=()=>`<p class="ml">مستوى اللعب</p>${SEG('df',diff,[[0,'سهل'],[1,'صعب']])}<p class="pm">${diff?'صعب: الجيكر ينكشف لك فرة كاملة بس، وبعدها ينقلب وتلعب من ذاكرتك.':'سهل: الجيكر يظل مكشوف لك طول الجولة.'}</p>`;
 const NSEL=()=>`<p class="ml">عدد اللاعبين</p>${SEG('n',menuN,[[4,'4 لاعبين'],[5,'5 لاعبين']])}`;
 const NICK=()=>ME?`<p class="pm" style="text-align:center">تلعب باسم <b>${esc(ME.n)}</b></p>`:`<label class="nk">اسمك <input id="nick" maxlength="14" value="${esc(nick)}" placeholder="لاعب" autocomplete="off"></label>`;
@@ -1728,7 +1728,7 @@ function guideH(){
     ex([C(8,0),C(8,1),C(8,2),C(8,3),C(8,1)],0,'أكثر من 4'))+
   sec('7. الهند','عشان تهند لازم يكون عندك: متسلسل أصلي، ومتسلسل ثاني، وكل الباقي متسلسلات أو متشابهات. وما تقدر تهند بأول لفة. هذا مثال يد كاملة:',
     `<div class="ghand">${[[C(3,1,{cls:'gp'}),C(4,1,{cls:'gp'}),C(5,1,{cls:'gp'})],[C(9,3,{cls:'gr'}),C(10,3,{cls:'gr'}),W(4,2,'gr'),C(12,3,{cls:'gr'})],[C(7,0,{cls:'gs'}),C(7,1,{cls:'gs'}),C(7,2,{cls:'gs'})],[C(13,0,{cls:'gs'}),C(13,1,{cls:'gs'}),C(13,3,{cls:'gs'})]].map(g=>`<div class="cex">${g.join('')}</div>`).join('')}</div><span class="gm ok">✓ هند!</span>`)+
-  sec('8. سهل وصعب','بالسهل، الجيكر يظل مكشوف لك طول الجولة، وأوراق الجيكر بيدك عليها نجمة. بالصعب، الجيكر ينكشف لك على الطاولة فرة كاملة من بعد ما تعلن سيريل، وبعدها ينقلب وما عليه نجمة ولا تلوين، وتلعب من ذاكرتك. إذا رتبت متسلسل فيه جيكر، اختار أوراقه واضغط «حدّد» عشان يتلون بالرمادي. اللعبة ما تقولك إذا صح أو غلط، وإذا فرقتهم ينشال التحديد. وانتبه: لما تهند، اللعبة تحكم على ترتيبك أنت، فلازم كل متسلسل ومتشابهات تكون أوراقها ورا بعض بنفس الصف، وإلا تتخيش. وأول كل قيم صعب يطلع لك تنبيه بهالشي، وتقدر تطفيه أو تشغله من الإعدادات.',
+  sec('8. سهل وصعب','بالسهل، الجيكر يظل مكشوف لك طول الجولة، وأوراق الجيكر بيدك عليها نجمة. بالصعب، الجيكر يطلع لك بوجهك أول ما تعلن سيريل لين تضغط «موافق»، ويظل مكشوف على الطاولة فرة كاملة، وبعدها ينقلب وما عليه نجمة ولا تلوين، وتلعب من ذاكرتك. إذا رتبت متسلسل فيه جيكر، اختار أوراقه واضغط «حدّد» عشان يتلون بالرمادي. اللعبة ما تقولك إذا صح أو غلط، وإذا فرقتهم ينشال التحديد. وانتبه: لما تهند، اللعبة تحكم على ترتيبك أنت، فلازم كل متسلسل ومتشابهات تكون أوراقها ورا بعض بنفس الصف، وإلا تتخيش. وأول كل قيم صعب يطلع لك تنبيه بهالشي، وتقدر تطفيه أو تشغله من الإعدادات.',
     ex(['<div class="cd back"></div>'],1,'بعد فرة كاملة ينقلب')+tipH())+
   sec('9. الحساب','اللي يهند ياخذ −20. اللي ما شاف الجيكر عليه 80. اللي شاف الجيكر وعنده متسلسلين يحسب الأوراق الزايدة بس: الصور 10، الإكة 11، والباقي بأرقامها. وإذا ما عنده متسلسلين عليه 80. واللي أوراقه مكتملة بس غيره هند قبله عليه 2، فما في أحد يطلع بصفر. والجولة السابعة كل شي فيها دبل.',
     ex([C(13,0),C(1,1),C(7,2)],1,'<bdi dir="ltr">10 + 11 + 7 = 28</bdi> نقطة'));
