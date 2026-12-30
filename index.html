@@ -721,7 +721,7 @@ function tick(){const e=endT(),sec=e?Math.max(0,Math.ceil((e-Date.now())/1000)):
   const el=document.querySelector('.seat.on .tmr');if(el){if(!e)el.remove();else if(el.textContent!==String(sec))el.textContent=sec}
   const m=$('myTmr');if(m){const on=!!(S&&!S.spec&&e&&S.turn===0&&(S.phase==='draw'||S.phase==='discard'));m.hidden=!on;if(on){const t='وقتك: '+sec;if(m.textContent!==t)m.textContent=t}}}
 setInterval(tick,250);
-const TSEL=()=>`<p class="ml">وقت الدور</p><div class="tsel">${SEG('tl',tlim,[[0,'بدون'],[10,'10 ثواني'],[30,'30 ثانية'],[60,'60 ثانية']])}</div><p class="pm">إذا خلص الوقت وما لعب، الكمبيوتر يلعب بداله.</p>`;
+const TSEL=()=>`<p class="ml">وقت الدور</p><div class="tsel">${SEG('tl',tlim,[[0,'بدون'],[10,'10 ثواني'],[30,'30 ثانية'],[60,'60 ثانية']])}</div><p class="pm">إذا خلص الوقت وما لعب، الكمبيوتر يلعب بداله بذكاء مبتدئ.</p>`;
 
 function actReady(i){
   if(S.phase!=='pre'||S.ready[i])return;
@@ -841,7 +841,9 @@ function khesh(i){
   say(solo0(i)?'هنّدت غلط وتخيّشت! عليك '+80*x+' والجولة تنعاد.':nm(i)+' هنّد غلط وتخيّش! عليه '+80*x+' والجولة تنعاد.');snd('throw');render();
 }
 function replayRound(){if(!S||S.phase!=='kh')return;S.kh=null;S.round--;startRound()}
-const bq=i=>S.iqs?S.iqs[i]:S.iq==null?1:S.iq,slip=(i,a)=>Math.random()<a[bq(i)];
+/* standing in for a player who timed out or left: always beginner */
+const standIn=i=>!!(S.afk&&S.afk[i])||S.auto===i||!!(S.kind0&&S.kind&&S.kind0[i]!=='bot'&&S.kind[i]==='bot');
+const bq=i=>standIn(i)?0:S.iqs?S.iqs[i]:S.iq==null?1:S.iq,slip=(i,a)=>Math.random()<a[bq(i)];
 function bot(){
   if(!S||mode==='client')return;
   const i=S.turn;if(!(ctl(i)||S.auto===i)||S.phase!=='draw')return;
@@ -1703,7 +1705,7 @@ function instH(){if(document.documentElement.classList.contains('standalone')||w
   return `<p class="ml">نزّل اللعبة كتطبيق</p>`+(instE?MB('instB','نزّلها على جهازك','pri'):`<p class="pm">${ios?'افتح الموقع من Safari، اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».':/Android/.test(u)?'افتح الموقع من Chrome، اضغط النقاط الثلاث فوق، وبعدها «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح اختار «تثبيت» أو «Install».'}</p>`)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#instB')&&instE){const p=instE;instE=null;p.prompt();p.userChoice.finally(()=>{if(screen==='settings')renderMenu()})}});
 /* the page updates itself: build.txt on the site says which build is newest */
-const BUILD='1449dc82',UPOK=['start','main','play','bots','pubs','settings','prof','top','fr','rules'];let upT=0,upNew='';
+const BUILD='4c4aef1b',UPOK=['start','main','play','bots','pubs','settings','prof','top','fr','rules'];let upT=0,upNew='';
 function upGo(){if(!upNew||!UPOK.includes(screen)||mode==='joining'||mode==='host'||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;let g={};try{g=JSON.parse(sessionStorage.getItem('serylUp')||'{}')}catch(_){}
   if(g.b===upNew&&Date.now()-g.t<180000)return;try{sessionStorage.setItem('serylUp',JSON.stringify({b:upNew,t:Date.now()}));if(!sessionStorage.getItem('serylUp'))return}catch(_){return}
   const u=new URL(location.href);u.searchParams.set('b',upNew);location.replace(u.href)}
