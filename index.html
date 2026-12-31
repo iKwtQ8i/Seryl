@@ -1710,7 +1710,8 @@ let faceK='def';
 function applyThm(){const c=document.body.classList;[...c].forEach(x=>{if(/^(bk|tb|cf)-/.test(x))c.remove(x)});for(const k of ['bk','tb','cf']){const v=eff(k);if(v!=='def')c.add(k+'-'+v)}
   faceK=eff('cf');const bg=eff('bg');c.toggle('hasbg',bg!=='def');if(bg==='def')document.body.style.removeProperty('--felt');else document.body.style.setProperty('--felt',bg);
   const t=$('tbl');if(t){const o=t.querySelector(':scope>.tfx');if(o)o.remove();t.insertAdjacentHTML('afterbegin',tfx(eff('tb')))}
-  lastHandH='';const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.body).getPropertyValue('--felt').trim()||'#12603f';if($('mFan'))$('mFan').innerHTML=''}
+  lastHandH='';const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.body).getPropertyValue('--felt').trim()||'#12603f';if($('mFan'))fanUp()}
+function fanUp(){$('mFan').innerHTML=[0,25,104,37,49].map(id=>cardH(CARD(id))).join('')}
 function setThm(k,v){if(!(k in DEFT))return;if(!lkOk(k,v)){const p=PKO[k+':'+v];if(p){lkTab='pk';lkSel=p[0];buyP='';renderMenu();scrollMenu()}return}THM[k]=v;applyThm();try{localStorage.setItem('serylThm',JSON.stringify(THM))}catch(_){}thmSaved()}
 const thPv=(k,v)=>k==='bk'?`<div class="pv bk-${v}"><div class="cd back"></div></div>`:k==='tb'?`<div class="pv tb-${v}"><div class="tbp">${tfx(v)}</div></div>`:`<div class="pv cf-${v}">${cardH({id:'t1',r:1,s:1},{face:v})}${cardH({id:'t2',r:13,s:0},{face:v})}</div>`;
 function toast(t){const tE=$('toast');if(!tE)return;if(tE.parentElement!==document.body)document.body.append(tE);tE.textContent=t;tE.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>tE.classList.remove('on'),3500)}
@@ -2069,7 +2070,7 @@ function instH(){if(document.documentElement.classList.contains('standalone')||w
   return `<p class="ml">نزّل اللعبة كتطبيق</p>`+(instE?MB('instB','نزّلها على جهازك','pri'):`<p class="pm">${ios?'افتح الموقع من Safari، اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».':/Android/.test(u)?'افتح الموقع من Chrome، اضغط النقاط الثلاث فوق، وبعدها «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح اختار «تثبيت» أو «Install».'}</p>`)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#instB')&&instE){const p=instE;instE=null;p.prompt();p.userChoice.finally(()=>{if(screen==='settings')renderMenu()})}});
 /* the page updates itself: build.txt on the site says which build is newest */
-const BUILD='f11fc17f',UPOK=['start','main','play','bots','pubs','settings','prof','top','fr','rules'];let upT=0,upNew='';
+const BUILD='561541fd',UPOK=['start','main','play','bots','pubs','settings','prof','top','fr','rules'];let upT=0,upNew='';
 function upGo(){if(!upNew||!UPOK.includes(screen)||mode==='joining'||mode==='host'||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;let g={};try{g=JSON.parse(sessionStorage.getItem('serylUp')||'{}')}catch(_){}
   if(g.b===upNew&&Date.now()-g.t<180000)return;try{sessionStorage.setItem('serylUp',JSON.stringify({b:upNew,t:Date.now()}));if(!sessionStorage.getItem('serylUp'))return}catch(_){return}
   const u=new URL(location.href);u.searchParams.set('b',upNew);location.replace(u.href)}
