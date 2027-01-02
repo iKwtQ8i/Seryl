@@ -139,7 +139,7 @@ select option{color:#111}
     <li>اللي شاف الجيكر وعنده متسلسلين (نفس شرط الهند): تنحسب عليه الأوراق الزايدة بس. الصور (شايب، بنت، ولد) بـ10، الآص بـ11، والأرقام بقيمتها.</li>
     <li>اللي أوراقه مكتملة بس غيره هند قبله: عليه 2 (وبالجولة الأخيرة 4). ما في أحد يطلع بصفر.</li>
     <li>المتشابه حده 4 أوراق، وكل وحدة لازم تكون من زاد مختلف.</li>
-    <li>اللعبة 7 جولات، والجولة الأخيرة مدبولة: اللي يهند ناقص 40، والباقي كل اللي عليهم يندبل.</li>
+    <li>اللعبة 7 جولات، والجولة الأخيرة مدبولة: اللي يهند ناقص 40، والباقي كل اللي عليهم يندبل، إلا التخيّش يبقى 80.</li>
     <li>أول فرّة (أول دور لكل لاعب) ما يصير أحد يهند.</li>
     <li>الجولة الأولى تبدأ بالقرعة.</li>
     <li>من الجولة الثانية: اللي على يمين الأخير بالنقاط يبدأ، والأخير يسحب آخر واحد.</li>
@@ -875,7 +875,7 @@ function endRound(w,d){
 }
 function finRound(w,arr,sc){
   S.final=S.round>=7;S.arr=arr;const pen=S.pen||[];
-  sc.forEach((v,i)=>S.totals[i]+=v);S.hist=(S.hist||[]).concat([sc.map((v,i)=>v+(pen[i]||0))]);S.pen=null;
+  sc.forEach((v,i)=>S.totals[i]+=v);S.hist=(S.hist||[]).concat([sc.map((v,i)=>v+(pen[i]||0))]);S.hws=(S.hws||[]).concat([w]);S.pen=null;
   S.res={w,sc};S.phase='over';S.pick=null;S.wShow=null;{let L=0;for(let i=1;i<S.n;i++)if(S.totals[i]>S.totals[L]||S.totals[i]===S.totals[L]&&sc[i]>sc[L])L=i;S.dealer=L;S.starter=(L+1)%S.n}
 }
 let arrT=0;
@@ -1047,7 +1047,7 @@ function tipH(){let n=0;const C=(r,s,cls)=>cardH({id:'tp'+(n++),r,s},cls?{cls}:{
   return ex([C(8,0,'gp'),C(9,0,'gp'),C(10,0,'gp'),C(7,1,'gs'),C(7,3,'gs'),C(7,2,'gs')],1,'كل مجموعة ورا بعض')+
     ex([C(8,0),C(7,1),C(9,0),C(10,0)],0,'متفرقة = تتخيش')+
     ex([C(5,2,'gr'),C(6,2,'gr'),cardH({id:'tpS',r:13,s:0},{cls:'gr',w:true})],1,'اضغط على الجيكر بروحه وبعدها «حدّد»، وتطلع عليه نجمة')+
-    `<p class="tipw"><b>هند غلط</b> = عليك 80 وتطلع من الجولة</p>`}
+    `<p class="tipw"><b>هند غلط</b> = عليك 80 والجولة تنعاد</p>`}
 function tipTick(){const o=$('tipOv');if(!o)return;const inm=document.body.classList.contains('inmenu');
   if(!S||inm||S.round>=2){if(tipK==='seen')tipK='';if(!o.hidden&&(!S||!S.hard||inm))o.hidden=true;return}
   if(!S.spec&&S.hard&&S.round===1&&htip&&tipK!=='seen'&&o.hidden){$('tipEx').innerHTML=tipH();o.hidden=false;o.dataset.k='seen'}}
@@ -1108,22 +1108,18 @@ const isOut=i=>!!(S&&S.out&&S.out[i]),outKey=()=>S?(S.gid||'')+':'+S.round+':'+(
 let outK='',outN='',cNx=0;
 const allBots=()=>!!S&&S.hands.every((_,i)=>isOut(i)||isBot(i));
 function khesh(i){
-  clearTimeout(timer);clearTimeout(tT);S.tEnd=0;S.auto=null;const p=S.round>=7?160:80;
-  const k=S.hands[i].findIndex(c=>c.id===S.drawn);
-  if(k>=0&&S.hands[i].length>13){const c=S.hands[i].splice(k,1)[0];if(S.fromD){S.disc.push(c);if(S.took[i])S.took[i].pop()}else S.stock.splice(Math.random()*(S.stock.length+1)|0,0,c)}
-  S.out=S.out||Array(S.n).fill(false);S.out[i]=true;S.pend[i]=false;S.kn=S.kn||Array(S.n).fill(0);S.kn[i]++;S.sel=i===0?[]:S.sel;fx=null;
-  say((solo0(i)?'هنّدت غلط وتخيّشت! عليك ':nm(i)+' هنّد غلط وتخيّش! عليه ')+p+' والباقين يكملون.');snd('throw');
-  const up=[...Array(S.n).keys()].filter(j=>!isOut(j));
-  if(up.length>1){next();return}
-  const w=up[0],x=S.round>=7?2:1;S.lst=true;finRound(w,S.hands.map(()=>null),S.hands.map((_,j)=>j===w?0:80*x));resAt=0;render();
+  clearTimeout(timer);clearTimeout(tT);S.tEnd=0;S.auto=null;const p=80;
+  S.totals[i]+=p;S.pen=S.pen||Array(S.n).fill(0);S.pen[i]+=p;S.kn=S.kn||Array(S.n).fill(0);S.kn[i]++;
+  S.kh={i,p,rows:(rowsFor(i)||[S.hands[i]]).map(r=>r.map(c=>c.id))};S.phase='kh';S.nxt=Date.now()+15000;S.pick=null;S.wShow=null;S.sel=[];fx=null;
+  say((solo0(i)?'هنّدت غلط وتخيّشت! عليك ':nm(i)+' هنّد غلط وتخيّش! عليه ')+p+' والجولة '+S.round+' تنعاد.');snd('throw');render();
 }
 function outTell(){if(!S||!S.out)return;const k=outKey()+S.out.join();if(k===outN)return;const was=outN.startsWith(outKey())?outN.slice(outKey().length).split(','):[];outN=k;
   S.out.forEach((o,i)=>{if(o&&was[i]!=='true'&&i!==0&&S.phase!=='over'){tblAlert(nm(i)+' تخيّش!');clearTimeout(tmT);tmT=setTimeout(()=>$('tmsg').classList.remove('on'),2200)}})}
 /* the next round starts by itself */
-const nxLeft=()=>{const t=mode==='client'?cNx:S&&S.nxt||0;return S&&S.phase==='over'&&!S.final&&t?Math.max(0,Math.ceil((t-Date.now())/1000)):null};
+const nxLeft=()=>{const t=mode==='client'?cNx:S&&S.nxt||0;return S&&(S.phase==='over'&&!S.final||S.phase==='kh')&&t?Math.max(0,Math.ceil((t-Date.now())/1000)):null};
 function nxTick(){if(S&&mode!=='client'&&S.mode!=='view'&&!S.demo&&screen==='game'){
-    if(S.phase==='over'&&!S.final){if(!S.nxt){S.nxt=Math.max(Date.now(),resAt||0)+20000;render()}else if(Date.now()>=S.nxt){S.nxt=0;startRound();return}}else S.nxt=0}
-  const n=nxLeft();if(n==null)return;const b=$('bNext'),w=$('nxW');if(b)b.textContent='الجولة الجاية ('+n+')';if(w)w.textContent='الجولة الجاية تبدأ بعد '+n}
+    if(S.phase==='over'&&!S.final){if(!S.nxt){S.nxt=Math.max(Date.now(),resAt||0)+20000;render()}else if(Date.now()>=S.nxt){S.nxt=0;startRound();return}}else if(S.phase==='kh'){if(!S.nxt){S.nxt=Date.now()+15000;render()}else if(Date.now()>=S.nxt){replayRound();return}}else S.nxt=0}
+  const n=nxLeft();if(n==null)return;if(S.phase==='kh'){const q=$('bKh'),z=$('khW');if(q)q.textContent='نعيد الجولة ('+n+')';if(z)z.textContent='الجولة '+S.round+' تنعاد بعد '+n;return}const b=$('bNext'),w=$('nxW');if(b)b.textContent='الجولة الجاية ('+n+')';if(w)w.textContent='الجولة الجاية تبدأ بعد '+n}
 setInterval(nxTick,250);
 /* one short card about the new gestures, shown once */
 let mvSeen=false;try{mvSeen=localStorage.getItem('serylMv')==='1'}catch(_){}
@@ -1280,7 +1276,7 @@ function render(){if(S&&S.final&&S.phase==='over')settle();else rkMark();setTime
     $('ovb').innerHTML=`<h2>تخيّشت!</h2><p>أوراقك مو هند، فعليك ${S.round>=7?160:80} وطلعت من هالجولة. الباقين يكملون، وترجع تلعب بالجولة الجاية.</p><div class="acts"><button class="btn pri" id="bOut">أوكي، بتفرج</button></div>`;
     ov.hidden=false;
   }else if(S.phase==='kh'&&S.kh){
-    const k=S.kh;$('ovb').innerHTML=`<h2>${k.i===0?'تخيّشت!':esc(nm(k.i))+' تخيّش!'}</h2><p>${k.i===0?'هنّدت':'هنّد'} غلط، ${k.i===0?'عليك':'عليه'} ${k.p} والجولة ${S.round} تنعاد من جديد.</p><div class="lr mini grp">${k.rows.map(r=>'<div class="lr">'+r.map(c=>cardH(typeof c==='number'?CARD(c):c)).join('')+'</div>').join('')}</div>`+(mode==='client'?`<p class="pm">ينتظر ${esc(hostName())} يعيد الجولة…</p>`:'<div class="acts"><button class="btn pri" id="bKh">عيد الجولة</button></div>');
+    const k=S.kh,mk=k.i===0&&!S.spec;$('ovb').innerHTML=`<h2>${mk?'تخيّشت!':esc(nm(k.i))+' تخيّش!'}</h2><p>${mk?'هنّدت':'هنّد'} غلط، ${mk?'عليك':'عليه'} ${k.p}. الباقين ما عليهم شي، والجولة ${S.round} تنعاد من جديد.</p><div class="lr mini grp">${k.rows.map(r=>'<div class="lr">'+r.map(c=>cardH(typeof c==='number'?CARD(c):c)).join('')+'</div>').join('')}</div>`+(mode==='client'?`<p class="pm" id="khW">ينتظر ${esc(hostName())} يعيد الجولة…</p>`:'<div class="acts"><button class="btn pri" id="bKh">نعيد الجولة</button></div>');
     ov.hidden=false;
   }else if(!S.spec&&(S.pick===0||S.wShow)){
     const no=S.mode==='view'?(S.po|0):wOpts().length;
@@ -1379,7 +1375,7 @@ function hostInfo(i){
   const ids=a=>a.map(c=>c.id);
   const g={acc:S.acc||null,k0:S.kind0||null,rk:S.rk?1:0,specN:Object.keys(specs).length,crown:S.round===1?S.crown:null,emo:S.emo||null,iq:S.iq==null?1:S.iq,pkd:S.pkd,jf:S.jf||null,deal:S.deal||0,hw:S.hw,ardy:S.ardy,kh:S.kh,out:S.out||null,kn:S.kn||null,lst:S.lst?1:0,nx:S.nxt?Math.max(0,S.nxt-Date.now()):null,hard:S.hard?1:0,tl:S.tl||0,tr:S.tEnd&&!S.tHide?Math.max(0,S.tEnd-Date.now()):null,afk:S.afk||null,v:pubV,n:S.n,names:S.names,kind:S.kind,peers:S.peers,totals:S.totals,round:S.round,turn:S.turn,phase:S.phase,tc:S.tc,seen:S.seen,pend:S.pend,ready:S.ready,
     laid:S.laid.map(ids),hc:S.hands.map(h=>h.length),top:S.disc.length?S.disc[S.disc.length-1].id:null,und:S.disc.length>1?S.disc[S.disc.length-2].id:null,dc:S.disc.length,gid:S.gid||0,lastBy:S.lastBy,sc:S.stock.length,wc:S.wc&&S.seen[i]?S.wc.id:null,
-    log:(S.log||[]).slice(-3),lot:S.lot||'',final:!!S.final,fx:S.lastFx||null,pm:S.pm&&S.pm.to===i?S.pm:{q:S.pm?.q||0},drawn:S.turn===i?S.drawn:null,pick:S.pick,po:S.pick===i?wOpts().length:0,hist:S.hist||[],
+    log:(S.log||[]).slice(-3),lot:S.lot||'',final:!!S.final,fx:S.lastFx||null,pm:S.pm&&S.pm.to===i?S.pm:{q:S.pm?.q||0},drawn:S.turn===i?S.drawn:null,pick:S.pick,po:S.pick===i?wOpts().length:0,hist:S.hist||[],hws:S.hws||null,
     h:(S.kind||S.hands).map((k,j)=>j===i?ids(S.hands[j]):null),name:myName()};
   if(S.phase==='over'&&S.res)g.res={w:S.res.w,sc:S.res.sc,hands:S.hands.map(ids),arr:S.arr.map(a=>a?{v:a.v,m:a.melds.map(ids),x:ids(a.extra)}:null)};
   return g;
@@ -1539,7 +1535,7 @@ function applyView(g){
   S={mode:'view',n,names:rot(g.names).map(clean),kind:rot(g.kind),totals:rot(g.totals),round:g.round,turn:V(g.turn),phase:g.phase,tc:g.tc,seen:rot(g.seen),pend:rot(g.pend),ready:rot(g.ready),
     laid:rot(g.laid).map(a=>a.map(CARD)),hands:Array.from({length:n},(_,j)=>j===0?ord.map(CARD):Array(g.hc[R(j)]).fill(null)),stock:{length:g.sc},
     disc:g.top!=null?(g.und!=null?[CARD(g.und)]:[]).concat([CARD(g.top)]):[],dc:g.dc|0,gid:g.gid||0,rk:!!g.rk,acc:Array.isArray(g.acc)?rot(g.acc).map(accC):null,kind0:Array.isArray(g.k0)?rot(g.k0):null,lastBy:g.lastBy>=0?V(g.lastBy):g.lastBy,wc,wr:wc?wc.r:null,log:Array.isArray(g.log)?g.log.map(String):[],final:!!g.final,lot:typeof g.lot==='string'?g.lot:'',sel:prevSel,drawn:g.drawn,
-    pick:g.pick!=null?V(g.pick):null,po:g.po|0,wShow:cWShow,hard:!!g.hard,afk:Array.isArray(g.afk)?rot(g.afk):null,spec:!!g.spec,specN:g.specN|0,crown:Number.isInteger(g.crown)?V(g.crown):null,emo:g.emo&&Number.isInteger(g.emo.i)?{i:V(g.emo.i),k:g.emo.k|0,id:String(g.emo.id).slice(0,30)}:null,pkd:Array.isArray(g.pkd)?rot(g.pkd):null,jf:Array.isArray(g.jf)?rot(g.jf):null,iq:[0,1,2].includes(g.iq)?g.iq:1,deal:g.deal||0,hw:g.hw!=null?V(g.hw):null,ardy:Array.isArray(g.ardy)?rot(g.ardy):null,out:Array.isArray(g.out)?rot(g.out).map(Boolean):null,kn:Array.isArray(g.kn)?rot(g.kn).map(v=>v|0):null,lst:!!g.lst,kh:g.kh?{i:V(g.kh.i),p:g.kh.p|0,rows:Array.isArray(g.kh.rows)?g.kh.rows.map(r=>r.map(CARD)):[]}:null,hist:Array.isArray(g.hist)?g.hist.map(rot):[]};
+    pick:g.pick!=null?V(g.pick):null,po:g.po|0,wShow:cWShow,hard:!!g.hard,afk:Array.isArray(g.afk)?rot(g.afk):null,spec:!!g.spec,specN:g.specN|0,crown:Number.isInteger(g.crown)?V(g.crown):null,emo:g.emo&&Number.isInteger(g.emo.i)?{i:V(g.emo.i),k:g.emo.k|0,id:String(g.emo.id).slice(0,30)}:null,pkd:Array.isArray(g.pkd)?rot(g.pkd):null,jf:Array.isArray(g.jf)?rot(g.jf):null,iq:[0,1,2].includes(g.iq)?g.iq:1,deal:g.deal||0,hw:g.hw!=null?V(g.hw):null,ardy:Array.isArray(g.ardy)?rot(g.ardy):null,out:Array.isArray(g.out)?rot(g.out).map(Boolean):null,kn:Array.isArray(g.kn)?rot(g.kn).map(v=>v|0):null,lst:!!g.lst,kh:g.kh?{i:V(g.kh.i),p:g.kh.p|0,rows:Array.isArray(g.kh.rows)?g.kh.rows.map(r=>r.map(CARD)):[]}:null,hist:Array.isArray(g.hist)?g.hist.map(rot):[],hws:Array.isArray(g.hws)?g.hws.map(v=>V(v)):null};
   if(fresh){sortHand('s');snd('shuf');localMsg=''}
   if(g.res){S.res={w:V(g.res.w),sc:rot(g.res.sc)};S.hands=rot(g.res.hands).map(a=>a.map(CARD));S.arr=rot(g.res.arr).map(a=>a?{v:a.v,melds:a.m.map(x=>x.map(CARD)),extra:a.x.map(CARD)}:null);if(!wasOver&&!wasArr){snd('throw');if(!g.lst)handFx(S.res.w)}else if(wasArr)resAt=0}
   if(g.phase==='arr'&&!wasArr&&g.hw!=null){snd('throw');handFx(V(g.hw))}
@@ -1851,7 +1847,7 @@ addEventListener('online',flushQ);
 function settle(){if(!S||S.demo||S.spec||S.phase!=='over'||!S.final||!S.gid||!S.hist)return;const id=String(S.gid);if(gain&&gain.id===id)return;let last='';try{last=localStorage.getItem('serylSet')||''}catch(_){}
   if(!ME){gain={id,no:1};gsGame(id);return}
   if(last===id){gain={id,old:1};return}try{localStorage.setItem('serylSet',id)}catch(_){}
-  const n=S.n,k0=S.kind0||S.kind,real=k0?k0.filter((x,i)=>i>0&&x!=='bot').length:0,sh=real/(n-1),k=S.totals.filter(v=>v<S.totals[0]).length,h=S.hist.filter(r=>r[0]<0).length;
+  const n=S.n,k0=S.kind0||S.kind,real=k0?k0.filter((x,i)=>i>0&&x!=='bot').length:0,sh=real/(n-1),k=S.totals.filter(v=>v<S.totals[0]).length,h=S.hws&&S.hws.length===S.hist.length?S.hws.filter(v=>v===0).length:S.hist.filter(r=>r[0]<0).length;
   const bx=XPB[S.iq==null?1:S.iq][n][k],xp=Math.round(sh*(XPR[n][k]+5*h)+(1-sh)*bx),rk=!!S.rk&&typeof ME.r==='number',rd=rk?RTD[n][k]:0;
   const a=ME.xp||0,l0=lvOf(a),l1=lvOf(a+xp),un=[];for(const t in XL)for(const [v,nm2,l] of XL[t])if(l>l0&&l<=l1)un.push(({bk:'ظهر ',tb:'طاولة ',cf:'ورق '})[t]+nm2);
   gain={id,xp,h:real?h:0,l0,l1,un,rk,rd,to:a+xp,r5:l0<5&&l1>=5};
@@ -2119,7 +2115,7 @@ function instH(){if(document.documentElement.classList.contains('standalone')||w
   return `<p class="ml">نزّل اللعبة كتطبيق</p>`+(instE?MB('instB','نزّلها على جهازك','pri'):`<p class="pm">${ios?'افتح الموقع من Safari، اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».':/Android/.test(u)?'افتح الموقع من Chrome، اضغط النقاط الثلاث فوق، وبعدها «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح اختار «تثبيت» أو «Install».'}</p>`)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#instB')&&instE){const p=instE;instE=null;p.prompt();p.userChoice.finally(()=>{if(screen==='settings')renderMenu()})}});
 /* the page updates itself: build.txt on the site says which build is newest */
-const BUILD='99850c60',UPOK=['start','main','play','bots','pubs','settings','prof','top','fr','rules'];let upT=0,upNew='';
+const BUILD='30da4ec4',UPOK=['start','main','play','bots','pubs','settings','prof','top','fr','rules'];let upT=0,upNew='';
 function upGo(){if(!upNew||!UPOK.includes(screen)||mode==='joining'||mode==='host'||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;let g={};try{g=JSON.parse(sessionStorage.getItem('serylUp')||'{}')}catch(_){}
   if(g.b===upNew&&Date.now()-g.t<180000)return;try{sessionStorage.setItem('serylUp',JSON.stringify({b:upNew,t:Date.now()}));if(!sessionStorage.getItem('serylUp'))return}catch(_){return}
   const u=new URL(location.href);u.searchParams.set('b',upNew);location.replace(u.href)}
@@ -2151,11 +2147,11 @@ function guideH(){
     ex([C(8,0,{cls:'gs'}),C(8,1,{cls:'gs'}),C(8,3,{cls:'gs'})],1,'متشابهات')+
     ex([C(8,0),C(8,0),C(8,1)],0,'شكلين نفس بعض')+
     ex([C(8,0),C(8,1),C(8,2),C(8,3),C(8,1)],0,'أكثر من 4'))+
-  sec('7. الهند','عشان تهند لازم يكون عندك: متسلسل أصلي، ومتسلسل ثاني، وكل الباقي متسلسلات أو متشابهات. وما تقدر تهند بأول لفة. وإذا هنّدت وأوراقك مو كاملة تتخيش: عليك 80 وتطلع من الجولة، والباقين يكملون. وهذا بالسهل والصعب. وإذا الكل تخيش إلا واحد، تنتهي الجولة وعليه صفر. هذا مثال يد كاملة:',
+  sec('7. الهند','عشان تهند لازم يكون عندك: متسلسل أصلي، ومتسلسل ثاني، وكل الباقي متسلسلات أو متشابهات. وما تقدر تهند بأول لفة. وإذا هنّدت وأوراقك مو كاملة تتخيش: عليك 80 بروحك، والجولة توقف وتنعاد بنفس رقمها بأوراق جديدة، والكل يلعب فيها وأنت معاهم. وهي 80 بكل الجولات، حتى السابعة ما تندبل. وهذا بالسهل والصعب. هذا مثال يد كاملة:',
     `<div class="ghand">${[[C(3,1,{cls:'gp'}),C(4,1,{cls:'gp'}),C(5,1,{cls:'gp'})],[C(9,3,{cls:'gr'}),C(10,3,{cls:'gr'}),W(4,2,'gr'),C(12,3,{cls:'gr'})],[C(7,0,{cls:'gs'}),C(7,1,{cls:'gs'}),C(7,2,{cls:'gs'})],[C(13,0,{cls:'gs'}),C(13,1,{cls:'gs'}),C(13,3,{cls:'gs'})]].map(g=>`<div class="cex">${g.join('')}</div>`).join('')}</div><span class="gm ok">✓ هند!</span>`)+
   sec('8. سهل وصعب','بالسهل، الجيكر يظل مكشوف لك طول الجولة، وأوراق الجيكر بيدك عليها نجمة. بالصعب، الجيكر يطلع لك بوجهك أول ما تعلن سيريل لين تضغط «موافق»، ويظل مكشوف على الطاولة فرة كاملة، وبعدها ينقلب وما عليه نجمة ولا تلوين، وتلعب من ذاكرتك. إذا عندك ورقة جيكر، اضغط عليها بروحها وبعدها «حدّد»، وتطلع عليها نجمة وتصير كأنها جيكر. اللعبة ما تقولك إذا نجمتك صح أو غلط، وإذا هنّدت على نجمة غلط تتخيش. وتقدر بعد تختار كذا ورقة مع بعض وتضغط «حدّد» عشان يتلونون بالرمادي. وانتبه: لما تهند، اللعبة تحكم على ترتيبك أنت، فلازم كل متسلسل ومتشابهات تكون أوراقها ورا بعض بنفس الصف، وإلا تتخيش. وأول كل قيم صعب يطلع لك تنبيه بهالشي، وتقدر تطفيه أو تشغله من الإعدادات.',
     ex(['<div class="cd back"></div>'],1,'بعد فرة كاملة ينقلب')+tipH())+
-  sec('9. الحساب','اللي يهند ياخذ −20. اللي ما شاف الجيكر عليه 80. اللي شاف الجيكر وعنده متسلسلين يحسب الأوراق الزايدة بس: الصور 10، الإكة 11، والباقي بأرقامها. وإذا ما عنده متسلسلين عليه 80. واللي أوراقه مكتملة بس غيره هند قبله عليه 2، فما في أحد يطلع بصفر. والجولة السابعة كل شي فيها دبل.',
+  sec('9. الحساب','اللي يهند ياخذ −20. اللي ما شاف الجيكر عليه 80. اللي شاف الجيكر وعنده متسلسلين يحسب الأوراق الزايدة بس: الصور 10، الإكة 11، والباقي بأرقامها. وإذا ما عنده متسلسلين عليه 80. واللي أوراقه مكتملة بس غيره هند قبله عليه 2، فما في أحد يطلع بصفر. والجولة السابعة كل شي فيها دبل، إلا التخيّش يبقى 80.',
     ex([C(13,0),C(1,1),C(7,2)],1,'<bdi dir="ltr">10 + 11 + 7 = 28</bdi> نقطة'));
 }
 function applySet(k,v){
